@@ -1,0 +1,1513 @@
+{
+ "generated": "2026-12-03",
+ "sources": {
+  "JDA-CMP-2026": {
+   "title": "Comprehensive Mobility Plan for Jaipur City, draft report (JDA, Feb 2026); RITES primary survey 2025, Tables 2.22-2.23",
+   "url": "https://jdaservice.rajasthan.gov.in/pdf/others/Jaipur_CMP_Report_022026.pdf"
+  },
+  "JMRC-WSA-2010": {
+   "title": "Traffic & Transportation Study for DPR, Jaipur Metro (Wilbur Smith Associates, 2010), screen-line composition",
+   "url": "https://www.tourism.rajasthan.gov.in/content/dam/transport/metro/Project/Traffic%20Study%20by%20Wilbur%20Smith%20Associates-2010/Traffic%20and%20Transportation%20Study%20For%20DPR%20For%20Proposed%20Jaipur%20Metro%20Feb%202010.pdf"
+  },
+  "KASHYAP-2023": {
+   "title": "Kashyap et al. (2023) Investigation of car-following models in disordered traffic using UAV trajectory data, Transportation Letters 15(8)",
+   "url": "https://doi.org/10.1080/19427867.2022.2099150"
+  },
+  "KASHYAP-TREIBER-2024": {
+   "title": "Kashyap, Treiber et al. Investigation of Longitudinal Dynamics of Vehicles in Disordered Traffic (Chennai UAV data, 856 trajectories)",
+   "url": "https://mtreiber.de/publications/2024_05_26_HSFM_Paper.pdf"
+  },
+  "BOKARE-2017": {
+   "title": "Bokare & Maurya (2017) Acceleration-Deceleration Behaviour of Various Vehicle Types, Transportation Research Procedia 25",
+   "url": "https://doi.org/10.1016/j.trpro.2017.05.486"
+  },
+  "RAMIREDDY-2021": {
+   "title": "Ramireddy et al. (2021) Acceleration and deceleration rates at signalized intersections in mixed traffic, Periodica Polytechnica Transp. Eng. 49(4)",
+   "url": "https://doi.org/10.3311/pptr.16796"
+  },
+  "SINGH-MUMBAI": {
+   "title": "Singh, Driver behaviour modelling of vehicles at signalized intersection with heterogeneous traffic (Delhi/Mumbai, ~900 drivers)",
+   "url": "https://gala.gre.ac.uk/id/eprint/46264/"
+  },
+  "BISWAS-2017": {
+   "title": "Biswas, Ghosh & Chandra (2017) Influence of signal countdown timer on efficiency and safety, Can. J. Civ. Eng. (New Delhi before/after)",
+   "url": "https://doi.org/10.1139/cjce-2016-0267"
+  },
+  "VSE-2026": {
+   "title": "Avathkattil & Vedagiri (2026) Empirical evaluation of vehicle safety envelope across vehicle type and speed (5 Indian signalized intersections)",
+   "url": "https://www.sciencedirect.com/science/article/pii/S0386111225000597"
+  },
+  "BUDHKAR-2017": {
+   "title": "Budhkar & Maurya (2017) Characteristics of lateral vehicular interactions in heterogeneous traffic with weak lane discipline, J. Mod. Transport. (6,016 pairs, 6 cities)",
+   "url": "https://doi.org/10.1007/s40534-017-0130-1"
+  },
+  "CHANDRA-BHARTI-2013": {
+   "title": "Chandra & Bharti (2013) Speed distribution curves for pedestrians during walking and crossing, Procedia SBS 104 (CSIR scheme, 7 sites)",
+   "url": "https://doi.org/10.1016/j.sbspro.2013.11.160"
+  },
+  "RASTOGI-2011": {
+   "title": "Rastogi et al. (2011) Parametric study of pedestrian speeds at midblock crossings, J. Urban Plann. Dev. 137(4)",
+   "url": "https://doi.org/10.1061/(asce)up.1943-5444.0000083"
+  },
+  "PATEL-2021": {
+   "title": "Patel et al. (2021) Developing mixed traffic equivalency factors at urban signalized intersections, TRR (3 metro cities)",
+   "url": "https://consensus.app/papers/details/w:e76c3ee1-4576-4e80-8a75-a57d90a67e3b/"
+  },
+  "RADHAKRISHNAN-2009": {
+   "title": "Radhakrishnan & Mathew (2009) PCU and saturation flow models for highly heterogeneous traffic (Jaipur, Bangalore, Trivandrum), Transportmetrica",
+   "url": "https://doi.org/10.1080/18128600903351001"
+  },
+  "KULAKARNI-2019": {
+   "title": "Kulakarni et al. (2019) Estimation of saturation flow at signalized intersections under heterogeneous traffic (Ahmedabad, Surat)",
+   "url": "https://consensus.app/papers/details/w:01d16565-bf18-4224-9d25-ca601bc1f71f/"
+  },
+  "MODI-2018": {
+   "title": "Modi et al. (2018) Public awareness of EMS in Maharashtra, Cureus 10(9):e3309 (n=1,220 survey)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6239430/"
+  },
+  "IITH-TCS-2025": {
+   "title": "Ghosh & Deori, A study of traffic management solutions and emergency vehicle response times in India (IIT Hyderabad; Hyderabad field observation)",
+   "url": "https://dl.designresearchsociety.org/cgi/viewcontent.cgi?article=1008&context=servdes"
+  },
+  "PJMS-LAHORE": {
+   "title": "Observational study of vehicles giving space to ambulances before/after media campaign (Pakistan; non-Indian comparator)",
+   "url": "https://pjms.org.pk/index.php/pjms/article/download/18832/8830/109421"
+  },
+  "IRC-93": {
+   "title": "IRC:93 Guidelines on Design and Installation of Road Traffic Signals (Indian Roads Congress)",
+   "url": null,
+   "note": "Standard document; URL not verified in this session"
+  },
+  "IRC-106": {
+   "title": "IRC:106 Guidelines for Capacity of Urban Roads in Plain Areas (lane widths, PCU)",
+   "url": null,
+   "note": "Standard document; URL not verified in this session"
+  },
+  "AIS-125": {
+   "title": "AIS-125 (Part 1) National Ambulance Code — ambulance types B/C/D and construction requirements",
+   "url": null,
+   "note": "Standard document; URL not verified in this session"
+  },
+  "CAG-TN": {
+   "title": "CAG Performance Audit, Tamil Nadu 108 Emergency Ambulance Services (Report 5 of 2024), 2021 call records",
+   "url": "https://cag.gov.in/uploads/download_audit_report/2022/Report-No.-5-of-2024-069d631d023d5f4.89539046.pdf#page=60"
+  },
+  "CAG-RJ": {
+   "title": "CAG Report 4 of 2024, Rajasthan — 108 response time compliance FY2017-18 to 2021-22",
+   "url": "https://cag.gov.in/uploads/download_audit_report/2024/report4_hindi2024-067cae65f4b3e11.33427460.pdf#page=71"
+  },
+  "TRAUMA-7STATE": {
+   "title": "Multicentre seven-state trauma cohort, call-to-hospital time by setting (PubMed 31761424)",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/31761424/"
+  },
+  "MAT-IFT": {
+   "title": "Five-state 108 pregnancy-related transport cohort (inter-facility share)",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/28601830/"
+  },
+  "EMERGX-PRIOR": {
+   "title": "EmergX Research Observatory v1 simulation defaults (sim.mjs) — assumed values carried forward",
+   "url": "../#simulation"
+  },
+  "MOTOR-VEHICLES-ACT": {
+   "title": "Motor Vehicles (Amendment) Act 2019, s.194E — penalty for not giving way to emergency vehicles",
+   "url": null,
+   "note": "Standard document; URL not verified in this session"
+  }
+ },
+ "parameters": [
+  {
+   "id": "T.comp.urban",
+   "name": "Urban arterial vehicle composition (Jaipur)",
+   "value": {
+    "moto": 0.275,
+    "scooter": 0.225,
+    "hatch": 0.15,
+    "sedan": 0.1,
+    "suv": 0.084,
+    "auto": 0.088,
+    "erick": 0.026,
+    "citybus": 0.018,
+    "schoolbus": 0.004,
+    "privbus": 0.003,
+    "lcv": 0.019,
+    "truck": 0.001,
+    "bicycle": 0.007,
+    "tractor": 0.0005
+   },
+   "units": "share of vehicles",
+   "source": "JDA-CMP-2026",
+   "geo": "Jaipur — Gandhi Circle & Narayan Singh Circle (Tonk Road / JLN Marg area)",
+   "n": "254,027 vehicles, 16-h classified counts",
+   "period": "2025",
+   "quality": "Government planning survey",
+   "calib": "Average of the two junction shares. 2W split motorcycle/scooter 55:45 and car split hatch/sedan/SUV 45:30:25 are ASSUMED (survey does not split).",
+   "unc": "Junction-specific; ±5 pp across Jaipur junctions",
+   "cls": "observed"
+  },
+  {
+   "id": "T.comp.ajmer",
+   "name": "Ajmer Road / city-edge highway composition",
+   "value": {
+    "moto": 0.21,
+    "scooter": 0.175,
+    "hatch": 0.17,
+    "sedan": 0.12,
+    "suv": 0.11,
+    "auto": 0.044,
+    "erick": 0.001,
+    "citybus": 0.006,
+    "privbus": 0.005,
+    "lcv": 0.072,
+    "truck": 0.04,
+    "bicycle": 0.02,
+    "tractor": 0.002
+   },
+   "units": "share of vehicles",
+   "source": "JDA-CMP-2026",
+   "geo": "Jaipur — Ajmer Road Junction",
+   "n": "152,687 vehicles",
+   "period": "2025",
+   "quality": "Government planning survey",
+   "calib": "Truck + MAV combined; carts/others dropped and renormalised",
+   "unc": "One junction",
+   "cls": "observed"
+  },
+  {
+   "id": "T.comp.highway",
+   "name": "Inter-city national highway composition",
+   "value": {
+    "moto": 0.03,
+    "scooter": 0.02,
+    "hatch": 0.12,
+    "sedan": 0.1,
+    "suv": 0.09,
+    "auto": 0,
+    "erick": 0,
+    "citybus": 0,
+    "privbus": 0.03,
+    "lcv": 0.03,
+    "truck": 0.55,
+    "bicycle": 0,
+    "tractor": 0.03
+   },
+   "units": "share of vehicles",
+   "source": "JMRC-WSA-2010",
+   "geo": "Jaipur Express Highway screen line (railway line crossing)",
+   "n": "Peak-hour classified count, one screen line",
+   "period": "2010",
+   "quality": "Consultant DPR survey",
+   "calib": "Truck 26% + multi-axle 32% merged into truck class; car 31% split by assumption",
+   "unc": "Dated (2010) and one location; remote NH share may differ",
+   "cls": "observed"
+  },
+  {
+   "id": "T.comp.semiurban",
+   "name": "Semi-urban / market-road composition",
+   "value": {
+    "moto": 0.36,
+    "scooter": 0.18,
+    "hatch": 0.12,
+    "sedan": 0.05,
+    "suv": 0.05,
+    "auto": 0.07,
+    "erick": 0.06,
+    "citybus": 0.01,
+    "privbus": 0.01,
+    "lcv": 0.03,
+    "truck": 0.01,
+    "bicycle": 0.04,
+    "tractor": 0.01
+   },
+   "units": "share of vehicles",
+   "source": "JDA-CMP-2026",
+   "geo": "Shape informed by Ramgarh Mod & Galta Gate junction shares (high 2W and e-rickshaw)",
+   "n": "—",
+   "period": "2025",
+   "quality": "Adapted",
+   "calib": "Shares adjusted toward settlement edges; not a measured location",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.comp.village",
+   "name": "Village road composition",
+   "value": {
+    "moto": 0.5,
+    "scooter": 0.08,
+    "hatch": 0.06,
+    "sedan": 0.02,
+    "suv": 0.06,
+    "auto": 0.04,
+    "erick": 0.03,
+    "citybus": 0,
+    "privbus": 0.02,
+    "lcv": 0.03,
+    "truck": 0.01,
+    "bicycle": 0.1,
+    "tractor": 0.05
+   },
+   "units": "share of vehicles",
+   "source": "EMERGX-PRIOR",
+   "geo": "Rural Rajasthan (representative)",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "No classified rural counts acquired",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.peak.rambagh",
+   "name": "Evening peak junction throughput, Rambagh Circle",
+   "value": 9073,
+   "units": "PCU/h (all approaches)",
+   "source": "JDA-CMP-2026",
+   "geo": "Rambagh Circle, Jaipur",
+   "n": "16-h count",
+   "period": "2025",
+   "quality": "Government planning survey",
+   "calib": "Used to scale peak entry demand: ~2,270 PCU/h per arm, applied at 0.8x on representative arterials",
+   "unc": "Morning peak 10,075 PCU/h",
+   "cls": "observed"
+  },
+  {
+   "id": "T.demand.levels",
+   "name": "Demand multiplier by traffic level",
+   "value": {
+    "free": 0.12,
+    "light": 0.35,
+    "moderate": 0.6,
+    "peak": 0.85,
+    "severe": 1.05
+   },
+   "units": "x calibrated peak arm flow",
+   "source": "JDA-CMP-2026",
+   "geo": "Jaipur",
+   "n": "—",
+   "period": "2025",
+   "quality": "Derived",
+   "calib": "Peak level reproduces ~0.8x Rambagh per-arm PCU; other levels assumed fractions of it",
+   "unc": "Levels other than peak are assumptions",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.pcu",
+   "name": "Dynamic PCU ranges at Indian signalized intersections (mid-point used)",
+   "value": {
+    "moto": 0.22,
+    "scooter": 0.22,
+    "bicycle": 0.3,
+    "auto": 0.62,
+    "erick": 0.62,
+    "hatch": 1,
+    "sedan": 1.6,
+    "suv": 1.6,
+    "lcv": 1.9,
+    "citybus": 5,
+    "schoolbus": 4,
+    "privbus": 5,
+    "truck": 5,
+    "tractor": 3,
+    "ambulance": 1.6
+   },
+   "units": "PCU",
+   "source": "PATEL-2021",
+   "geo": "3 Indian metro cities",
+   "n": "Saturated green discharge video",
+   "period": "~2019",
+   "quality": "Peer-reviewed",
+   "calib": "Mid-points of reported ranges (2W 0.12–0.32, 3W 0.45–0.80, big car 1.4–1.8, LCV 1.6–2.2, HV 3.5–6.5)",
+   "unc": "Varies with composition and flow",
+   "cls": "observed"
+  },
+  {
+   "id": "T.dims",
+   "name": "Vehicle footprint (length, width)",
+   "value": {
+    "moto": [
+     2,
+     0.75
+    ],
+    "scooter": [
+     1.8,
+     0.7
+    ],
+    "bicycle": [
+     1.75,
+     0.6
+    ],
+    "auto": [
+     2.65,
+     1.3
+    ],
+    "erick": [
+     2.7,
+     1
+    ],
+    "hatch": [
+     3.75,
+     1.65
+    ],
+    "sedan": [
+     4.4,
+     1.72
+    ],
+    "suv": [
+     4.6,
+     1.85
+    ],
+    "lcv": [
+     5,
+     1.9
+    ],
+    "citybus": [
+     12,
+     2.6
+    ],
+    "schoolbus": [
+     9,
+     2.4
+    ],
+    "privbus": [
+     12,
+     2.6
+    ],
+    "truck": [
+     10,
+     2.5
+    ],
+    "tractor": [
+     7.5,
+     2
+    ],
+    "ambulance": [
+     5.9,
+     2.05
+    ],
+    "ambBLS": [
+     4.4,
+     1.6
+    ],
+    "bikeResponder": [
+     2.1,
+     0.8
+    ],
+    "police": [
+     4.5,
+     1.8
+    ],
+    "fire": [
+     8.5,
+     2.5
+    ]
+   },
+   "units": "m",
+   "source": "AIS-125",
+   "geo": "India (class-representative models: Bajaj RE auto, Force Traveller ALS, Eeco-type BLS)",
+   "n": "—",
+   "period": "Current models",
+   "quality": "Manufacturer/class specification",
+   "calib": "Rounded representative dimensions; ambulance types per AIS-125",
+   "unc": "±10% within class",
+   "cls": "standard"
+  },
+  {
+   "id": "T.accel",
+   "name": "IDM maximum acceleration a",
+   "value": {
+    "moto": 1.7,
+    "scooter": 1.5,
+    "bicycle": 0.6,
+    "auto": 0.75,
+    "erick": 0.55,
+    "hatch": 1.5,
+    "sedan": 1.7,
+    "suv": 1.6,
+    "lcv": 1,
+    "citybus": 0.9,
+    "schoolbus": 0.9,
+    "privbus": 0.9,
+    "truck": 0.7,
+    "tractor": 0.5,
+    "ambulance": 1.3,
+    "ambBLS": 1.4,
+    "bikeResponder": 1.8,
+    "police": 1.6,
+    "fire": 0.8
+   },
+   "units": "m/s²",
+   "source": "BOKARE-2017",
+   "geo": "Wardha highway & Guwahati (GPS / V-Box)",
+   "n": "554 acceleration trips",
+   "period": "2014–16",
+   "quality": "Peer-reviewed",
+   "calib": "Observed maxima: truck 1.0, 3W 0.64, 2W 1.96, diesel car 2.23, petrol car 2.87 m/s². IDM \"a\" set ~60–75% of observed maxima (IDM a is a typical not peak value); intersection-approach mean rates 0.43–0.60 m/s² (Ramireddy 2021) used as lower check",
+   "unc": "±25%",
+   "cls": "fitted"
+  },
+  {
+   "id": "T.decel",
+   "name": "IDM comfortable deceleration b",
+   "value": {
+    "moto": 2.5,
+    "scooter": 2.4,
+    "bicycle": 1.5,
+    "auto": 2,
+    "erick": 1.6,
+    "hatch": 2.2,
+    "sedan": 2.2,
+    "suv": 2.1,
+    "lcv": 1.8,
+    "citybus": 1.6,
+    "schoolbus": 1.6,
+    "privbus": 1.6,
+    "truck": 1.4,
+    "tractor": 1.3,
+    "ambulance": 2.2,
+    "ambBLS": 2.3,
+    "bikeResponder": 2.5,
+    "police": 2.2,
+    "fire": 1.5
+   },
+   "units": "m/s²",
+   "source": "SINGH-MUMBAI",
+   "geo": "Mumbai signalized approach, ~900 drivers",
+   "n": "121–168 per mode",
+   "period": "—",
+   "quality": "Thesis/peer-reviewed",
+   "calib": "Observed deceleration 2W mean −2.82, bus −2.12 m/s²; Kashyap 2023 fitted b=0.47 for following regime (not stopping) noted as lower bound",
+   "unc": "±30%",
+   "cls": "fitted"
+  },
+  {
+   "id": "T.v0",
+   "name": "Desired speed on a 50 km/h-class urban arterial (mean, sd)",
+   "value": {
+    "moto": [
+     13.5,
+     2.2
+    ],
+    "scooter": [
+     12,
+     2
+    ],
+    "bicycle": [
+     4.5,
+     0.8
+    ],
+    "auto": [
+     11,
+     1.6
+    ],
+    "erick": [
+     6.5,
+     1
+    ],
+    "hatch": [
+     14,
+     2.2
+    ],
+    "sedan": [
+     15,
+     2.4
+    ],
+    "suv": [
+     15,
+     2.4
+    ],
+    "lcv": [
+     12.5,
+     2
+    ],
+    "citybus": [
+     11.5,
+     1.8
+    ],
+    "schoolbus": [
+     11,
+     1.6
+    ],
+    "privbus": [
+     12,
+     1.8
+    ],
+    "truck": [
+     11,
+     1.8
+    ],
+    "tractor": [
+     7,
+     1
+    ],
+    "ambulance": [
+     17,
+     1.5
+    ],
+    "ambBLS": [
+     17,
+     1.5
+    ],
+    "bikeResponder": [
+     16,
+     1.5
+    ],
+    "police": [
+     16,
+     1.5
+    ],
+    "fire": [
+     14,
+     1.2
+    ]
+   },
+   "units": "m/s",
+   "source": "KASHYAP-2023",
+   "geo": "Chennai six-lane arterial (UAV) + Bangalore undivided arterial",
+   "n": "500 trajectories; 1,849 vehicles",
+   "period": "2018",
+   "quality": "Peer-reviewed",
+   "calib": "IDM v0 ≈ 17.8 m/s (cars, Chennai); Bangalore means 2W 12.7, car 12.6, auto 11.5, HV 11.2 m/s. Scaled per road by the road speed factor",
+   "unc": "sd shown",
+   "cls": "fitted"
+  },
+  {
+   "id": "T.T",
+   "name": "Desired time gap T (median, lognormal sigma)",
+   "value": {
+    "moto": [
+     0.55,
+     0.35
+    ],
+    "scooter": [
+     0.6,
+     0.35
+    ],
+    "bicycle": [
+     0.9,
+     0.3
+    ],
+    "auto": [
+     0.8,
+     0.35
+    ],
+    "erick": [
+     1,
+     0.3
+    ],
+    "hatch": [
+     0.9,
+     0.35
+    ],
+    "sedan": [
+     0.95,
+     0.35
+    ],
+    "suv": [
+     0.95,
+     0.35
+    ],
+    "lcv": [
+     1.1,
+     0.3
+    ],
+    "citybus": [
+     1.3,
+     0.3
+    ],
+    "schoolbus": [
+     1.3,
+     0.3
+    ],
+    "privbus": [
+     1.25,
+     0.3
+    ],
+    "truck": [
+     1.4,
+     0.3
+    ],
+    "tractor": [
+     1.4,
+     0.3
+    ],
+    "ambulance": [
+     0.7,
+     0.2
+    ],
+    "ambBLS": [
+     0.7,
+     0.2
+    ],
+    "bikeResponder": [
+     0.5,
+     0.2
+    ],
+    "police": [
+     0.8,
+     0.2
+    ],
+    "fire": [
+     1,
+     0.2
+    ]
+   },
+   "units": "s",
+   "source": "KASHYAP-TREIBER-2024",
+   "geo": "Chennai six-lane arterial (UAV)",
+   "n": "856 trajectories",
+   "period": "2018",
+   "quality": "Peer-reviewed",
+   "calib": "Population mean 1.055 s (sd 0.73); Kashyap 2023 car-following fit 0.24–0.38 s. Class split (2W shortest, heavy longest) ASSUMED from lateral-gap literature",
+   "unc": "Wide; class split assumed",
+   "cls": "fitted"
+  },
+  {
+   "id": "T.s0",
+   "name": "Jam (standstill) clearance s0",
+   "value": {
+    "moto": 0.7,
+    "scooter": 0.7,
+    "bicycle": 0.6,
+    "auto": 0.9,
+    "erick": 0.9,
+    "hatch": 1.1,
+    "sedan": 1.2,
+    "suv": 1.2,
+    "lcv": 1.3,
+    "citybus": 1.6,
+    "schoolbus": 1.5,
+    "privbus": 1.6,
+    "truck": 1.7,
+    "tractor": 1.5,
+    "ambulance": 1.2,
+    "ambBLS": 1.2,
+    "bikeResponder": 0.7,
+    "police": 1.2,
+    "fire": 1.5
+   },
+   "units": "m",
+   "source": "VSE-2026",
+   "geo": "5 Indian signalized intersections (trajectory)",
+   "n": "Trajectory dataset",
+   "period": "~2023",
+   "quality": "Peer-reviewed",
+   "calib": "Average longitudinal clearance threshold ≈1 m at 5 km/h; Kashyap 2023 s0 0.27–0.5 m (cars)",
+   "unc": "±0.4 m",
+   "cls": "fitted"
+  },
+  {
+   "id": "T.latclear",
+   "name": "Minimum lateral clearance vs speed: c = c0 + k·v(km/h)",
+   "value": {
+    "moto": [
+     0.2,
+     0.01
+    ],
+    "scooter": [
+     0.2,
+     0.01
+    ],
+    "bicycle": [
+     0.25,
+     0.01
+    ],
+    "auto": [
+     0.35,
+     0.01
+    ],
+    "erick": [
+     0.35,
+     0.01
+    ],
+    "hatch": [
+     0.4,
+     0.01
+    ],
+    "sedan": [
+     0.4,
+     0.01
+    ],
+    "suv": [
+     0.42,
+     0.01
+    ],
+    "lcv": [
+     0.5,
+     0.01
+    ],
+    "citybus": [
+     0.6,
+     0.01
+    ],
+    "schoolbus": [
+     0.6,
+     0.01
+    ],
+    "privbus": [
+     0.6,
+     0.01
+    ],
+    "truck": [
+     0.6,
+     0.01
+    ],
+    "tractor": [
+     0.55,
+     0.01
+    ],
+    "ambulance": [
+     0.35,
+     0.006
+    ],
+    "ambBLS": [
+     0.35,
+     0.006
+    ],
+    "bikeResponder": [
+     0.2,
+     0.008
+    ],
+    "police": [
+     0.4,
+     0.01
+    ],
+    "fire": [
+     0.5,
+     0.01
+    ]
+   },
+   "units": "m (per side, halved between pair)",
+   "source": "VSE-2026",
+   "geo": "5 Indian signalized intersections",
+   "n": "Trajectory dataset",
+   "period": "~2023",
+   "quality": "Peer-reviewed",
+   "calib": "Lateral threshold rises 0.2→0.8 m (2W) and 0.6→1.2 m (HCV) from 5→65 km/h ⇒ slope 0.01 m per km/h; cars interpolated (ASSUMED). Budhkar & Maurya 2017 mid-block overtaking clearances are larger (C=0.615v+120.9 cm) and are used as a validation check, not as the model",
+   "unc": "±0.2 m",
+   "cls": "fitted"
+  },
+  {
+   "id": "T.latspeed",
+   "name": "Maximum lateral speed",
+   "value": {
+    "moto": 1.4,
+    "scooter": 1.2,
+    "bicycle": 0.8,
+    "auto": 1,
+    "erick": 0.6,
+    "hatch": 0.9,
+    "sedan": 0.9,
+    "suv": 0.85,
+    "lcv": 0.7,
+    "citybus": 0.55,
+    "schoolbus": 0.55,
+    "privbus": 0.55,
+    "truck": 0.5,
+    "tractor": 0.45,
+    "ambulance": 0.9,
+    "ambBLS": 1,
+    "bikeResponder": 1.4,
+    "police": 0.9,
+    "fire": 0.5
+   },
+   "units": "m/s",
+   "source": "BUDHKAR-2017",
+   "geo": "6 Indian cities",
+   "n": "6,016 pairs",
+   "period": "~2015",
+   "quality": "Peer-reviewed (qualitative support)",
+   "calib": "No direct Indian lateral-speed distribution acquired; values ASSUMED so that 2W shift ~one lane in 2–3 s",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.filter",
+   "name": "Gap-seeking (filtering) propensity",
+   "value": {
+    "moto": 0.9,
+    "scooter": 0.8,
+    "bicycle": 0.5,
+    "auto": 0.6,
+    "erick": 0.3,
+    "hatch": 0.35,
+    "sedan": 0.3,
+    "suv": 0.3,
+    "lcv": 0.2,
+    "citybus": 0.12,
+    "schoolbus": 0.1,
+    "privbus": 0.15,
+    "truck": 0.08,
+    "tractor": 0.05,
+    "ambulance": 0.9,
+    "ambBLS": 0.9,
+    "bikeResponder": 1,
+    "police": 0.5,
+    "fire": 0.4
+   },
+   "units": "0–1 weight",
+   "source": "BISWAS-2017",
+   "geo": "New Delhi; Damani & Vedagiri 2023 (2 cities); Mondal 2021 (10 intersections)",
+   "n": "—",
+   "period": "—",
+   "quality": "Qualitative mechanism documented (creeping, infiltration to queue head)",
+   "calib": "Weights ASSUMED; mechanism is evidence-backed, magnitudes are not",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.lanecomp",
+   "name": "Lane-centre attraction (lane compliance)",
+   "value": {
+    "moto": 0.05,
+    "scooter": 0.05,
+    "bicycle": 0.05,
+    "auto": 0.15,
+    "erick": 0.1,
+    "hatch": 0.35,
+    "sedan": 0.4,
+    "suv": 0.4,
+    "lcv": 0.35,
+    "citybus": 0.45,
+    "schoolbus": 0.45,
+    "privbus": 0.45,
+    "truck": 0.5,
+    "tractor": 0.3,
+    "ambulance": 0.1,
+    "ambBLS": 0.1,
+    "bikeResponder": 0,
+    "police": 0.3,
+    "fire": 0.3
+   },
+   "units": "0–1 weight",
+   "source": "BUDHKAR-2017",
+   "geo": "India (weak lane discipline)",
+   "n": "—",
+   "period": "—",
+   "quality": "Qualitative",
+   "calib": "ASSUMED; user-adjustable (global multiplier in scenario editor)",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.reaction",
+   "name": "Driver perception–reaction time (lognormal)",
+   "value": {
+    "type": "lognormal",
+    "median": 1.1,
+    "sigma": 0.35,
+    "min": 0.4,
+    "max": 3.5
+   },
+   "units": "s",
+   "source": "BISWAS-2017",
+   "geo": "New Delhi signalized intersections",
+   "n": "3 intersections",
+   "period": "~2015",
+   "quality": "Peer-reviewed",
+   "calib": "Average τ = 1.14 s used by the study; spread ASSUMED",
+   "unc": "sigma assumed",
+   "cls": "fitted"
+  },
+  {
+   "id": "T.startup",
+   "name": "Green-onset start delay of queue leader (with countdown timer)",
+   "value": {
+    "type": "lognormal",
+    "median": 1.1,
+    "sigma": 0.4,
+    "min": 0.3,
+    "max": 4
+   },
+   "units": "s",
+   "source": "BISWAS-2017",
+   "geo": "New Delhi",
+   "n": "3 approaches before/after",
+   "period": "~2015",
+   "quality": "Peer-reviewed",
+   "calib": "Start-up lost time 1.02–1.64 s with red countdown timer vs 2.78–3.16 s without",
+   "unc": "—",
+   "cls": "observed"
+  },
+  {
+   "id": "T.startup.notimer",
+   "name": "Green-onset start delay without countdown timer",
+   "value": {
+    "type": "lognormal",
+    "median": 2.6,
+    "sigma": 0.35,
+    "min": 0.8,
+    "max": 6
+   },
+   "units": "s",
+   "source": "BISWAS-2017",
+   "geo": "New Delhi",
+   "n": "3 approaches",
+   "period": "~2015",
+   "quality": "Peer-reviewed",
+   "calib": "2.78–3.16 s observed",
+   "unc": "—",
+   "cls": "observed"
+  },
+  {
+   "id": "T.redrun",
+   "name": "Probability a driver will enter on early red (first 2.5 s)",
+   "value": {
+    "moto": 0.1,
+    "scooter": 0.08,
+    "bicycle": 0.12,
+    "auto": 0.07,
+    "erick": 0.06,
+    "hatch": 0.03,
+    "sedan": 0.03,
+    "suv": 0.03,
+    "lcv": 0.03,
+    "citybus": 0.02,
+    "schoolbus": 0.01,
+    "privbus": 0.03,
+    "truck": 0.02,
+    "tractor": 0.03
+   },
+   "units": "probability",
+   "source": "BISWAS-2017",
+   "geo": "New Delhi",
+   "n": "—",
+   "period": "—",
+   "quality": "Direction of effect documented (violations rise in last 10 s of red, fall in first 10 s)",
+   "calib": "Magnitudes ASSUMED; user-adjustable signal-compliance slider scales all",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.encroach",
+   "name": "Stop-line encroachment distance (max)",
+   "value": {
+    "moto": 4,
+    "scooter": 4,
+    "bicycle": 4,
+    "auto": 3,
+    "erick": 2,
+    "hatch": 2,
+    "sedan": 1.5,
+    "suv": 1.5,
+    "lcv": 1.2,
+    "citybus": 1,
+    "schoolbus": 1,
+    "privbus": 1,
+    "truck": 0.8,
+    "tractor": 1
+   },
+   "units": "m",
+   "source": "BISWAS-2017",
+   "geo": "India (stop-bar disregard noted by Sharma et al., Chennai)",
+   "n": "—",
+   "period": "—",
+   "quality": "Qualitative",
+   "calib": "Uniform 0..max, ASSUMED",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.yield.p",
+   "name": "Probability a driver is willing to yield to a siren",
+   "value": {
+    "type": "fixed",
+    "value": 0.62
+   },
+   "units": "probability",
+   "source": "MODI-2018",
+   "geo": "Maharashtra (stated preference) + Lahore observational comparator",
+   "n": "1,220 respondents; 521 observed vehicles (non-India)",
+   "period": "2018; —",
+   "quality": "Survey + observational",
+   "calib": "Stated \"immediately\" 68.5% (Modi); observed 60.8% pre-campaign / 73.3% overall (Pakistan); IIT-H commuters: 59.6% say drivers rarely cooperate in heavy traffic. 0.62 chosen as triangulated central value; adjustable 0.3–0.85",
+   "unc": "0.45–0.75",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.yield.late",
+   "name": "Share of willing drivers who recognise the siren late",
+   "value": {
+    "type": "fixed",
+    "value": 0.2
+   },
+   "units": "probability",
+   "source": "IITH-TCS-2025",
+   "geo": "Hyderabad",
+   "n": "15 responders; field observation",
+   "period": "2024–25",
+   "quality": "Qualitative",
+   "calib": "34.6% of commuters report uncertainty at intersections; 20% late recognition ASSUMED",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.siren.range",
+   "name": "Siren/light detection distance ahead of driver",
+   "value": {
+    "type": "uniform",
+    "min": 35,
+    "max": 110
+   },
+   "units": "m",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "No Indian siren detection study acquired",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.yield.rt",
+   "name": "Siren reaction time (normal / late recognisers)",
+   "value": {
+    "normal": {
+     "type": "lognormal",
+     "median": 1.6,
+     "sigma": 0.4,
+     "min": 0.6,
+     "max": 5
+    },
+    "late": {
+     "type": "lognormal",
+     "median": 5,
+     "sigma": 0.4,
+     "min": 2.5,
+     "max": 12
+    }
+   },
+   "units": "s",
+   "source": "BISWAS-2017",
+   "geo": "Delhi PRT 1.14 s as floor",
+   "n": "—",
+   "period": "—",
+   "quality": "Derived",
+   "calib": "Siren reaction set above signal PRT (auditory localisation); late group ASSUMED",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.ped.cross",
+   "name": "Pedestrian crossing speed (normal)",
+   "value": {
+    "type": "normal",
+    "mean": 1.3,
+    "sd": 0.26,
+    "min": 0.6,
+    "max": 2.2
+   },
+   "units": "m/s",
+   "source": "CHANDRA-BHARTI-2013",
+   "geo": "Delhi, Chandigarh, Chennai crossings",
+   "n": "503 crossing pedestrians",
+   "period": "2008–09",
+   "quality": "Peer-reviewed",
+   "calib": "S50 1.23–1.50 m/s, sd 0.24–0.28; Rastogi 2011 S15 0.83–1.02 m/s",
+   "unc": "Lower for elderly/groups (Yugendar 2021 ~0.7 m/s)",
+   "cls": "observed"
+  },
+  {
+   "id": "T.ped.walk",
+   "name": "Pedestrian walking speed on sidewalk (normal)",
+   "value": {
+    "type": "normal",
+    "mean": 1.25,
+    "sd": 0.21,
+    "min": 0.5,
+    "max": 2
+   },
+   "units": "m/s",
+   "source": "CHANDRA-BHARTI-2013",
+   "geo": "Coimbatore sidewalk",
+   "n": "239",
+   "period": "2008–09",
+   "quality": "Peer-reviewed",
+   "calib": "Mean 1.25, sd 0.21",
+   "unc": "Precincts 0.97 m/s",
+   "cls": "observed"
+  },
+  {
+   "id": "T.ped.gap",
+   "name": "Pedestrian critical gap (lognormal)",
+   "value": {
+    "type": "lognormal",
+    "median": 4.5,
+    "sigma": 0.35,
+    "min": 1.8,
+    "max": 12
+   },
+   "units": "s",
+   "source": "RASTOGI-2011",
+   "geo": "Indian midblock studies (range)",
+   "n": "—",
+   "period": "—",
+   "quality": "Literature range",
+   "calib": "ASSUMED central value within Indian midblock literature (3–6 s)",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.ped.comply",
+   "name": "Probability a pedestrian waits for the walk indication",
+   "value": {
+    "type": "fixed",
+    "value": 0.55
+   },
+   "units": "probability",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "User-adjustable pedestrian compliance slider",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.ped.rate",
+   "name": "Pedestrian arrivals per crossing side",
+   "value": {
+    "urban": 120,
+    "market": 420,
+    "semiurban": 90,
+    "highway": 4,
+    "village": 25,
+    "colony": 30
+   },
+   "units": "ped/h",
+   "source": "EMERGX-PRIOR",
+   "geo": "Jaipur traffic-calming study counted 156–854 ped/h at 7 sites (Hydén & Svensson)",
+   "n": "7 sites",
+   "period": "—",
+   "quality": "Order-of-magnitude check",
+   "calib": "ASSUMED per environment, scaled by pedestrian volume slider",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.sig.amber",
+   "name": "Amber interval",
+   "value": {
+    "type": "fixed",
+    "value": 3
+   },
+   "units": "s",
+   "source": "IRC-93",
+   "geo": "India",
+   "n": "—",
+   "period": "—",
+   "quality": "Guideline",
+   "calib": "Common Indian practice 3 s; verify clause against current IRC:93 edition",
+   "unc": "2–4 s",
+   "cls": "standard"
+  },
+  {
+   "id": "T.sig.allred",
+   "name": "All-red clearance",
+   "value": {
+    "type": "fixed",
+    "value": 2
+   },
+   "units": "s",
+   "source": "IRC-93",
+   "geo": "India",
+   "n": "—",
+   "period": "—",
+   "quality": "Guideline",
+   "calib": "Representative",
+   "unc": "1–3 s",
+   "cls": "standard"
+  },
+  {
+   "id": "T.sig.greens",
+   "name": "Representative approach greens (split phasing) by program",
+   "value": {
+    "peak": [
+     38,
+     26,
+     38,
+     22
+    ],
+    "offpeak": [
+     26,
+     18,
+     26,
+     16
+    ],
+    "night": [
+     16,
+     12,
+     16,
+     12
+    ]
+   },
+   "units": "s",
+   "source": "BISWAS-2017",
+   "geo": "Delhi cycles 165–180 s observed; Jaipur junction timings NOT acquired",
+   "n": "—",
+   "period": "—",
+   "quality": "Representative",
+   "calib": "Labelled representative program (cycle ≈ 144/106/76 s). NOT actual Jaipur timings",
+   "unc": "—",
+   "cls": "synthetic"
+  },
+  {
+   "id": "T.sig.mingreen",
+   "name": "Minimum green before priority truncation",
+   "value": {
+    "type": "fixed",
+    "value": 7
+   },
+   "units": "s",
+   "source": "IRC-93",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Engineering practice",
+   "calib": "Representative safety floor",
+   "unc": "5–10 s",
+   "cls": "standard"
+  },
+  {
+   "id": "T.sig.maxhold",
+   "name": "Maximum priority hold for an emergency vehicle",
+   "value": {
+    "type": "fixed",
+    "value": 35
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Proposed EmergX policy cap",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.lanewidth",
+   "name": "Lane width (urban arterial)",
+   "value": {
+    "type": "fixed",
+    "value": 3.5
+   },
+   "units": "m",
+   "source": "IRC-106",
+   "geo": "India",
+   "n": "—",
+   "period": "—",
+   "quality": "Guideline",
+   "calib": "3.5 m standard lane",
+   "unc": "3.0–3.75",
+   "cls": "standard"
+  },
+  {
+   "id": "T.gully.width",
+   "name": "Gully / colony lane carriageway width",
+   "value": {
+    "type": "uniform",
+    "min": 2.4,
+    "max": 4.2
+   },
+   "units": "m",
+   "source": "EMERGX-PRIOR",
+   "geo": "Representative Jaipur colony",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "No surveyed colony widths acquired; OSM lacks widths",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.weather",
+   "name": "Weather effect on desired speed / pedestrians",
+   "value": {
+    "clear": [
+     1,
+     1
+    ],
+    "rain": [
+     0.85,
+     0.6
+    ],
+    "fog": [
+     0.7,
+     0.7
+    ],
+    "heat": [
+     0.97,
+     0.7
+    ]
+   },
+   "units": "multiplier [speed, ped volume]",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "ASSUMED model effects; rain/fog visuals are tied to these multipliers",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.rubberneck",
+   "name": "Speed cap factor passing an incident",
+   "value": {
+    "type": "fixed",
+    "value": 0.45
+   },
+   "units": "x desired speed",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Applies within 40 m of an incident",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "T.road.speedfactor",
+   "name": "Desired-speed factor by road class",
+   "value": {
+    "arterial6": 1,
+    "arterial4": 0.95,
+    "undivided2": 0.78,
+    "service": 0.6,
+    "residential": 0.45,
+    "gully": 0.28,
+    "market": 0.35,
+    "highway": 1.45,
+    "expressway": 1.6,
+    "village": 0.55,
+    "unpaved": 0.38,
+    "mountain": 0.5,
+    "rampart": 0.6
+   },
+   "units": "x urban arterial v0",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Highway ×1.45 ≈ 70–80 km/h cars, consistent with Mehar et al. 2013 multi-lane highway speeds",
+   "unc": "±20%",
+   "cls": "assumed"
+  },
+  {
+   "id": "M.dist",
+   "name": "Base-to-scene road distance (journey-level engine)",
+   "value": {
+    "urban": {
+     "type": "lognormal",
+     "median": 2.73,
+     "sigma": 1.05,
+     "min": 0.3,
+     "max": 40
+    },
+    "rural": {
+     "type": "lognormal",
+     "median": 7.15,
+     "sigma": 1.05,
+     "min": 0.5,
+     "max": 90
+    },
+    "highway": {
+     "type": "lognormal",
+     "median": 9.1,
+     "sigma": 1.05,
+     "min": 1,
+     "max": 90
+    }
+   },
+   "units": "km",
+   "source": "CAG-TN",
+   "geo": "Tamil Nadu (statewide mix)",
+   "n": "Published bins only",
+   "period": "2021",
+   "quality": "Fitted to published aggregate",
+   "calib": "Medians chosen by grid search (scripts/calibrate-twin.mjs) so that the baseline call→scene-arrival distribution reproduces the CAG-TN 2021 bins; area mix 55% urban / 35% rural / 10% highway is ASSUMED",
+   "unc": "Distance is not published; identifiability with speed is weak",
+   "cls": "fitted"
+  },
+  {
+   "id": "M.signals",
+   "name": "Signalised junctions per km on urban emergency routes",
+   "value": {
+    "type": "uniform",
+    "min": 0.6,
+    "max": 1.6
+   },
+   "units": "per km",
+   "source": "EMERGX-PRIOR",
+   "geo": "Representative Jaipur grid",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Urban twin network averages ~1.1 signals/km on arterial routes",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "M.sigdelay",
+   "name": "Ambulance delay per signalised junction (baseline)",
+   "value": {
+    "type": "lognormal",
+    "median": 28,
+    "sigma": 0.8,
+    "min": 0,
+    "max": 400
+   },
+   "units": "s",
+   "source": "IITH-TCS-2025",
+   "geo": "Hyderabad (study context) / micro twin",
+   "n": "—",
+   "period": "2025",
+   "quality": "Calibrated against micro twin",
+   "calib": "Order of magnitude consistent with reported multi-minute signal-related ambulance losses; median set from micro-twin runs of the Jaipur grid (SIMULATION_CALIBRATION.md)",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "M.congestion",
+   "name": "Travel-time multiplier by traffic level",
+   "value": {
+    "free": 0.85,
+    "light": 0.92,
+    "moderate": 1,
+    "peak": 1.25,
+    "severe": 1.6
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Shape follows the micro twin speed–demand relation",
+   "unc": "±20%",
+   "cls": "assumed"
+  },
+  {
+   "id": "M.area.mix",
+   "name": "Area mix of calls for the statewide validation run",
+   "value": {
+    "urban": 0.55,
+    "rural": 0.35,
+    "highway": 0.1
+   },
+   "units": "share",
+   "source": "EMERGX-PRIOR",
+   "geo": "Tamil Nadu (approximation)",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Approximate urban share of population; not a published 108 split",
+   "unc": "High",
+   "cls": "assumed"
+  }
+ ]
+}

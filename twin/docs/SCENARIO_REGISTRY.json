@@ -1,0 +1,787 @@
+{
+ "generated": "2026-12-03",
+ "note": "Synthetic scenarios on representative networks; none reproduces a real incident.",
+ "environments": {
+  "urban": {
+   "label": "Jaipur-type urban arterial grid",
+   "nodes": 29,
+   "links": 66,
+   "hospitals": [
+    "H1: District Hospital (general ED, CT, no cath lab)",
+    "H2: Tertiary Trauma & Cardiac Centre (medical college)",
+    "H3: Private multispeciality (cath lab, CT)"
+   ],
+   "stations": [
+    "S1: 108 base — West (Colony side)",
+    "S2: 108 base — South-East",
+    "S3: 108 base — North-East",
+    "F1: Fire & rescue station",
+    "P1: Traffic police post"
+   ],
+   "sites": [
+    "arterialMid",
+    "arterialNearJ",
+    "afterJ",
+    "beforeRed",
+    "oppCarriageway",
+    "busStop",
+    "crossing",
+    "construction",
+    "crossRoad",
+    "serviceLike",
+    "c4",
+    "gully1",
+    "gully1deep",
+    "gully2",
+    "gully2deep",
+    "gully3",
+    "colony",
+    "market",
+    "tower",
+    "towerEntrance"
+   ]
+  },
+  "highway": {
+   "label": "National highway (NH-48 type)",
+   "nodes": 13,
+   "links": 26,
+   "hospitals": [
+    "CHC: Community Health Centre (town; no CT/surgeon at night)",
+    "DH: District Hospital (off-map, 22 km via town road)",
+    "TC: Level-I Trauma & Cardiac Centre (off-map, 38 km west)"
+   ],
+   "stations": [
+    "S-NH: NHAI highway ambulance (1033) — lay-by at U1",
+    "S-T: 108 base — Town",
+    "P-NH: Highway patrol",
+    "F-T: Fire & rescue (town)"
+   ],
+   "sites": [
+    "nearCity",
+    "remote",
+    "remoteWB",
+    "exitRamp",
+    "opposite",
+    "service",
+    "townRoad",
+    "uturnFar"
+   ]
+  },
+  "semiurban": {
+   "label": "Semi-urban settlement",
+   "nodes": 12,
+   "links": 22,
+   "hospitals": [
+    "CLN: Private clinic (no emergency capability)",
+    "CHC: Community Health Centre (south of railway)",
+    "DH: District Hospital (off-map, 16 km east)",
+    "TC: Tertiary centre, Jaipur (off-map, 34 km north)"
+   ],
+   "stations": [
+    "S-SU: 108 base — beyond railway",
+    "S-N: 108 base — north (shared district fleet)"
+   ],
+   "sites": [
+    "market",
+    "settlement",
+    "colony",
+    "bridge",
+    "north",
+    "main"
+   ]
+  },
+  "rural": {
+   "label": "Rural village cluster",
+   "nodes": 8,
+   "links": 14,
+   "hospitals": [
+    "PHC: Primary Health Centre (village junction)",
+    "CHC: Community Health Centre (off-map, 14 km)",
+    "DH: District Hospital (off-map, 42 km)",
+    "TC: Tertiary centre (off-map, 95 km)"
+   ],
+   "stations": [
+    "S-R: 108 base (shared, 3 km west on SH)",
+    "FD: Feeder bike-ambulance (village volunteer)"
+   ],
+   "sites": [
+    "village",
+    "centre",
+    "farm",
+    "sh"
+   ]
+  },
+  "hill": {
+   "label": "Hilly / tribal settlement",
+   "nodes": 10,
+   "links": 18,
+   "hospitals": [
+    "PHC: Primary Health Centre (village junction)",
+    "CHC: Community Health Centre (off-map, 14 km)",
+    "DH: District Hospital (off-map, 42 km)",
+    "TC: Tertiary centre (off-map, 95 km)"
+   ],
+   "stations": [
+    "S-R: 108 base (shared, 3 km west on SH)",
+    "FD: Feeder bike-ambulance (village volunteer)"
+   ],
+   "sites": [
+    "village",
+    "centre",
+    "farm",
+    "sh"
+   ]
+  }
+ },
+ "scenarios": [
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "jaipur-peak-accident",
+   "family": "A",
+   "title": "Jaipur evening peak — arterial road crash",
+   "desc": "Two-wheeler vs car crash on a 6-lane Tonk-Road-type arterial at 18:15, blocking the kerb lane near a signalised junction. Primary acceptance scenario.",
+   "site": "arterialNearJ",
+   "crash": {
+    "lanes": 1
+   },
+   "rescue": false,
+   "background": 2,
+   "predicted": "busStop",
+   "featured": true
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "arterial-two-lanes",
+   "family": "A",
+   "title": "Arterial crash blocking two lanes",
+   "desc": "Multi-vehicle crash closing two of three lanes; rubbernecking on the opposite carriageway.",
+   "site": "arterialMid",
+   "crash": {
+    "lanes": 2
+   },
+   "rescue": true
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "median-side",
+   "family": "A",
+   "title": "Median-side crash, U-turn needed",
+   "desc": "Patient on the opposite carriageway behind a closed median; ambulance must find a crossing point.",
+   "site": "oppCarriageway",
+   "crash": {
+    "lanes": 1,
+    "median": true
+   },
+   "wrongSide": true
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "severe",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "junction-gridlock",
+   "family": "A",
+   "title": "Severe peak with junction spill-back",
+   "desc": "Demand above capacity; queues spill back through the next junction.",
+   "site": "afterJ",
+   "crash": {
+    "lanes": 1
+   }
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "construction-zone",
+   "family": "A",
+   "title": "Crash near a construction zone",
+   "desc": "Metro-style works narrow the carriageway by one lane upstream of the incident.",
+   "site": "crossRoad",
+   "construction": [
+    {
+     "site": "construction",
+     "len": 120,
+     "lanes": 1
+    }
+   ],
+   "crash": {
+    "lanes": 1
+   }
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "cardiac",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "stemi-cross-road",
+   "family": "A",
+   "title": "Suspected heart attack — needs cath lab",
+   "desc": "Chest pain at a shop on a 4-lane cross road; nearest hospital has no cath lab.",
+   "site": "crossRoad"
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "moderate",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "arrest",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "gully-cardiac",
+   "family": "B",
+   "title": "Cardiac arrest deep in a narrow lane",
+   "desc": "3 m colony gully with parked two-wheelers; four-wheeler ambulance cannot pass.",
+   "site": "gully1deep",
+   "access": {
+    "kind": "gully"
+   },
+   "parking": 1.4
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "stroke",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "gully-stroke",
+   "family": "B",
+   "title": "Stroke in a colony lane",
+   "desc": "Stroke symptoms in a residential lane; time to CT matters.",
+   "site": "gully2",
+   "access": {
+    "kind": "gully"
+   }
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "unconscious",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "market-lane",
+   "family": "B",
+   "title": "Collapse inside a crowded market lane",
+   "desc": "Encroached market lane with hand-carts and pedestrians.",
+   "site": "market",
+   "access": {
+    "kind": "gully"
+   },
+   "parking": 1.6
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "cardiac",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "tower-lift",
+   "family": "C",
+   "title": "High-rise, 11th floor, lift working",
+   "desc": "Patient on the 11th floor of a gated society tower.",
+   "site": "tower",
+   "access": {
+    "kind": "building",
+    "floor": 11,
+    "lift": true,
+    "gated": true
+   }
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "resp",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "tower-nolift",
+   "family": "C",
+   "title": "High-rise, lift out of service",
+   "desc": "Stair carry from the 7th floor; crew requests extra hands.",
+   "site": "tower",
+   "access": {
+    "kind": "building",
+    "floor": 7,
+    "lift": false,
+    "gated": true,
+    "extraCrew": 1
+   }
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "seizure",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "wrong-entrance",
+   "family": "C",
+   "title": "Gated complex — wrong entrance",
+   "desc": "Ambulance arrives at the closed rear gate of a large complex.",
+   "site": "towerEntrance",
+   "access": {
+    "kind": "building",
+    "floor": 3,
+    "lift": true,
+    "gated": true,
+    "wrongEntrance": true
+   }
+  },
+  {
+   "env": "highway",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "moderate",
+   "hour": 22,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "highway-remote",
+   "family": "D",
+   "title": "Highway crash far from town",
+   "desc": "Truck–car collision on a 4-lane national highway, 9 km from the nearest town.",
+   "site": "remote",
+   "crash": {
+    "lanes": 1
+   },
+   "rescue": true,
+   "patients": 2
+  },
+  {
+   "env": "highway",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "moderate",
+   "hour": 15,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "highway-wrongside",
+   "family": "D",
+   "title": "Highway crash on the opposite carriageway",
+   "desc": "Ambulance approaches from the wrong side and must use a U-turn gap.",
+   "site": "remoteWB",
+   "crash": {
+    "lanes": 1
+   },
+   "wrongSide": true
+  },
+  {
+   "env": "highway",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "highway-near-town",
+   "family": "D",
+   "title": "Highway crash near town junction",
+   "desc": "Crash near the town junction; the CHC cannot manage major trauma.",
+   "site": "nearCity",
+   "crash": {
+    "lanes": 1
+   }
+  },
+  {
+   "env": "semiurban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "moderate",
+   "hour": 11,
+   "weather": "clear",
+   "path": "maternal",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "semi-railgate",
+   "family": "E",
+   "title": "Rail level-crossing closed on route",
+   "desc": "Obstetric emergency in a semi-urban settlement; the level crossing closes during transport.",
+   "site": "settlement",
+   "access": {
+    "kind": "gully"
+   },
+   "rail": "closing"
+  },
+  {
+   "env": "semiurban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 17,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "semi-market",
+   "family": "E",
+   "title": "Weekly market day crash",
+   "desc": "Two-wheeler crash in the main bazaar on market day.",
+   "site": "market",
+   "crash": {
+    "lanes": 1
+   }
+  },
+  {
+   "env": "rural",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "light",
+   "hour": 21.5,
+   "weather": "clear",
+   "path": "snake",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "rural-snake",
+   "family": "F",
+   "title": "Snake bite in a village at night",
+   "desc": "Farm worker bitten; unpaved approach, CHC 14 km off-map.",
+   "site": "farm",
+   "access": {
+    "kind": "feeder",
+    "feederBaseline": 0
+   }
+  },
+  {
+   "env": "hill",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "free",
+   "hour": 4,
+   "weather": "clear",
+   "path": "maternal",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "hill-maternal",
+   "family": "F",
+   "title": "Hill settlement — obstetric emergency",
+   "desc": "Steep single-lane road; ambulance stages at the last motorable point.",
+   "site": "village",
+   "access": {
+    "kind": "feeder"
+   }
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "transfer",
+   "sev": "critical",
+   "tOcc": 5,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "referral-transfer",
+   "family": "G",
+   "title": "Inter-facility transfer for PCI",
+   "desc": "STEMI diagnosed at the District Hospital; needs transfer to a cath lab.",
+   "site": "crossRoad",
+   "transfer": {
+    "from": "H1",
+    "to": "H2"
+   }
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "ed-crowded",
+   "family": "G",
+   "title": "Crowded emergency department",
+   "desc": "Tertiary ED at 1.8× normal arrivals; handover delay builds.",
+   "site": "arterialMid",
+   "crash": {
+    "lanes": 1
+   },
+   "edLoad": 1.8
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "unconscious",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "locVague": 1
+   },
+   "id": "location-vague",
+   "family": "H",
+   "title": "Caller cannot describe the location",
+   "desc": "Bystander gives a landmark only; operators search for the address.",
+   "site": "colony",
+   "access": {
+    "kind": "road"
+   }
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "duplicate-calls",
+   "family": "H",
+   "title": "Many duplicate calls clog the line",
+   "desc": "A visible crash triggers many calls; others queue behind them.",
+   "site": "busStop",
+   "crash": {
+    "lanes": 1
+   },
+   "dupCalls": 6,
+   "background": 3
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "fleet-stress",
+   "family": "I",
+   "title": "Fleet stretched — nearest unit busy",
+   "desc": "Several concurrent calls; nearest ALS is out.",
+   "site": "arterialMid",
+   "crash": {
+    "lanes": 1
+   },
+   "background": 5,
+   "bgSpread": 120
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "peak",
+   "hour": 18.25,
+   "weather": "clear",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "breakdown",
+   "family": "I",
+   "title": "Assigned ambulance breaks down",
+   "desc": "First assigned vehicle is unavailable at check-out.",
+   "site": "afterJ",
+   "crash": {
+    "lanes": 1
+   },
+   "breakdown": true
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "moderate",
+   "hour": 21.5,
+   "weather": "rain",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "monsoon-night",
+   "family": "J",
+   "title": "Monsoon night crash",
+   "desc": "Heavy rain at 21:30; lower speeds and visibility.",
+   "site": "arterialMid",
+   "crash": {
+    "lanes": 1
+   }
+  },
+  {
+   "env": "highway",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "light",
+   "hour": 6,
+   "weather": "fog",
+   "path": "trauma",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "fog-highway",
+   "family": "J",
+   "title": "Dense fog on the highway",
+   "desc": "Winter fog at 06:00 on the highway.",
+   "site": "remote",
+   "crash": {
+    "lanes": 1
+   }
+  },
+  {
+   "env": "urban",
+   "seed": 42,
+   "warmup": 90,
+   "traffic": "moderate",
+   "hour": 15,
+   "weather": "heat",
+   "path": "heat",
+   "sev": "critical",
+   "tOcc": 10,
+   "start": {
+    "compressPre": 1
+   },
+   "id": "heatwave",
+   "family": "J",
+   "title": "Heatstroke on a heatwave afternoon",
+   "desc": "Afternoon heatwave; heatstroke near a bus stop.",
+   "site": "busStop"
+  }
+ ]
+}

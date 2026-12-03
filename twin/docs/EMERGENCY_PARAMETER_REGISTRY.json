@@ -1,0 +1,1083 @@
+{
+ "generated": "2026-12-03",
+ "sources": {
+  "JDA-CMP-2026": {
+   "title": "Comprehensive Mobility Plan for Jaipur City, draft report (JDA, Feb 2026); RITES primary survey 2025, Tables 2.22-2.23",
+   "url": "https://jdaservice.rajasthan.gov.in/pdf/others/Jaipur_CMP_Report_022026.pdf"
+  },
+  "JMRC-WSA-2010": {
+   "title": "Traffic & Transportation Study for DPR, Jaipur Metro (Wilbur Smith Associates, 2010), screen-line composition",
+   "url": "https://www.tourism.rajasthan.gov.in/content/dam/transport/metro/Project/Traffic%20Study%20by%20Wilbur%20Smith%20Associates-2010/Traffic%20and%20Transportation%20Study%20For%20DPR%20For%20Proposed%20Jaipur%20Metro%20Feb%202010.pdf"
+  },
+  "KASHYAP-2023": {
+   "title": "Kashyap et al. (2023) Investigation of car-following models in disordered traffic using UAV trajectory data, Transportation Letters 15(8)",
+   "url": "https://doi.org/10.1080/19427867.2022.2099150"
+  },
+  "KASHYAP-TREIBER-2024": {
+   "title": "Kashyap, Treiber et al. Investigation of Longitudinal Dynamics of Vehicles in Disordered Traffic (Chennai UAV data, 856 trajectories)",
+   "url": "https://mtreiber.de/publications/2024_05_26_HSFM_Paper.pdf"
+  },
+  "BOKARE-2017": {
+   "title": "Bokare & Maurya (2017) Acceleration-Deceleration Behaviour of Various Vehicle Types, Transportation Research Procedia 25",
+   "url": "https://doi.org/10.1016/j.trpro.2017.05.486"
+  },
+  "RAMIREDDY-2021": {
+   "title": "Ramireddy et al. (2021) Acceleration and deceleration rates at signalized intersections in mixed traffic, Periodica Polytechnica Transp. Eng. 49(4)",
+   "url": "https://doi.org/10.3311/pptr.16796"
+  },
+  "SINGH-MUMBAI": {
+   "title": "Singh, Driver behaviour modelling of vehicles at signalized intersection with heterogeneous traffic (Delhi/Mumbai, ~900 drivers)",
+   "url": "https://gala.gre.ac.uk/id/eprint/46264/"
+  },
+  "BISWAS-2017": {
+   "title": "Biswas, Ghosh & Chandra (2017) Influence of signal countdown timer on efficiency and safety, Can. J. Civ. Eng. (New Delhi before/after)",
+   "url": "https://doi.org/10.1139/cjce-2016-0267"
+  },
+  "VSE-2026": {
+   "title": "Avathkattil & Vedagiri (2026) Empirical evaluation of vehicle safety envelope across vehicle type and speed (5 Indian signalized intersections)",
+   "url": "https://www.sciencedirect.com/science/article/pii/S0386111225000597"
+  },
+  "BUDHKAR-2017": {
+   "title": "Budhkar & Maurya (2017) Characteristics of lateral vehicular interactions in heterogeneous traffic with weak lane discipline, J. Mod. Transport. (6,016 pairs, 6 cities)",
+   "url": "https://doi.org/10.1007/s40534-017-0130-1"
+  },
+  "CHANDRA-BHARTI-2013": {
+   "title": "Chandra & Bharti (2013) Speed distribution curves for pedestrians during walking and crossing, Procedia SBS 104 (CSIR scheme, 7 sites)",
+   "url": "https://doi.org/10.1016/j.sbspro.2013.11.160"
+  },
+  "RASTOGI-2011": {
+   "title": "Rastogi et al. (2011) Parametric study of pedestrian speeds at midblock crossings, J. Urban Plann. Dev. 137(4)",
+   "url": "https://doi.org/10.1061/(asce)up.1943-5444.0000083"
+  },
+  "PATEL-2021": {
+   "title": "Patel et al. (2021) Developing mixed traffic equivalency factors at urban signalized intersections, TRR (3 metro cities)",
+   "url": "https://consensus.app/papers/details/w:e76c3ee1-4576-4e80-8a75-a57d90a67e3b/"
+  },
+  "RADHAKRISHNAN-2009": {
+   "title": "Radhakrishnan & Mathew (2009) PCU and saturation flow models for highly heterogeneous traffic (Jaipur, Bangalore, Trivandrum), Transportmetrica",
+   "url": "https://doi.org/10.1080/18128600903351001"
+  },
+  "KULAKARNI-2019": {
+   "title": "Kulakarni et al. (2019) Estimation of saturation flow at signalized intersections under heterogeneous traffic (Ahmedabad, Surat)",
+   "url": "https://consensus.app/papers/details/w:01d16565-bf18-4224-9d25-ca601bc1f71f/"
+  },
+  "MODI-2018": {
+   "title": "Modi et al. (2018) Public awareness of EMS in Maharashtra, Cureus 10(9):e3309 (n=1,220 survey)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6239430/"
+  },
+  "IITH-TCS-2025": {
+   "title": "Ghosh & Deori, A study of traffic management solutions and emergency vehicle response times in India (IIT Hyderabad; Hyderabad field observation)",
+   "url": "https://dl.designresearchsociety.org/cgi/viewcontent.cgi?article=1008&context=servdes"
+  },
+  "PJMS-LAHORE": {
+   "title": "Observational study of vehicles giving space to ambulances before/after media campaign (Pakistan; non-Indian comparator)",
+   "url": "https://pjms.org.pk/index.php/pjms/article/download/18832/8830/109421"
+  },
+  "IRC-93": {
+   "title": "IRC:93 Guidelines on Design and Installation of Road Traffic Signals (Indian Roads Congress)",
+   "url": null,
+   "note": "Standard document; URL not verified in this session"
+  },
+  "IRC-106": {
+   "title": "IRC:106 Guidelines for Capacity of Urban Roads in Plain Areas (lane widths, PCU)",
+   "url": null,
+   "note": "Standard document; URL not verified in this session"
+  },
+  "AIS-125": {
+   "title": "AIS-125 (Part 1) National Ambulance Code — ambulance types B/C/D and construction requirements",
+   "url": null,
+   "note": "Standard document; URL not verified in this session"
+  },
+  "CAG-TN": {
+   "title": "CAG Performance Audit, Tamil Nadu 108 Emergency Ambulance Services (Report 5 of 2024), 2021 call records",
+   "url": "https://cag.gov.in/uploads/download_audit_report/2022/Report-No.-5-of-2024-069d631d023d5f4.89539046.pdf#page=60"
+  },
+  "CAG-RJ": {
+   "title": "CAG Report 4 of 2024, Rajasthan — 108 response time compliance FY2017-18 to 2021-22",
+   "url": "https://cag.gov.in/uploads/download_audit_report/2024/report4_hindi2024-067cae65f4b3e11.33427460.pdf#page=71"
+  },
+  "TRAUMA-7STATE": {
+   "title": "Multicentre seven-state trauma cohort, call-to-hospital time by setting (PubMed 31761424)",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/31761424/"
+  },
+  "MAT-IFT": {
+   "title": "Five-state 108 pregnancy-related transport cohort (inter-facility share)",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/28601830/"
+  },
+  "EMERGX-PRIOR": {
+   "title": "EmergX Research Observatory v1 simulation defaults (sim.mjs) — assumed values carried forward",
+   "url": "../#simulation"
+  },
+  "MOTOR-VEHICLES-ACT": {
+   "title": "Motor Vehicles (Amendment) Act 2019, s.194E — penalty for not giving way to emergency vehicles",
+   "url": null,
+   "note": "Standard document; URL not verified in this session"
+  }
+ },
+ "parameters": [
+  {
+   "id": "E.call.assign",
+   "name": "Call-to-assignment time (lognormal fitted to TN bins)",
+   "value": {
+    "type": "lognormal",
+    "median": 80,
+    "sigma": 1.22,
+    "min": 15,
+    "max": 3600
+   },
+   "units": "s",
+   "source": "CAG-TN",
+   "geo": "Tamil Nadu 108",
+   "n": "≈1,074,000 calls",
+   "period": "2021",
+   "quality": "Official audit",
+   "calib": "Fitted to P(<2 min)=0.63 and P(<5 min)=0.86; checks: P(<10)=0.95 vs 0.94 observed, P(<20)=0.99 vs 0.97",
+   "unc": "Bins rounded; queueing tail under-represented",
+   "cls": "fitted"
+  },
+  {
+   "id": "E.call.split",
+   "name": "Share of call-to-assignment by sub-stage",
+   "value": {
+    "connect": 0.12,
+    "info": 0.33,
+    "location": 0.22,
+    "classify": 0.1,
+    "triage": 0.08,
+    "search": 0.15
+   },
+   "units": "fraction",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "No sub-stage timestamps published; split ASSUMED",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.loc.uncertain",
+   "name": "Probability caller location is not GPS-confirmed",
+   "value": {
+    "type": "fixed",
+    "value": 0.256
+   },
+   "units": "probability",
+   "source": "CAG-TN",
+   "geo": "Tamil Nadu 108",
+   "n": "275,000 of 1,074,000 calls without GPS use",
+   "period": "2021",
+   "quality": "Official audit",
+   "calib": "Direct ratio",
+   "unc": "Rounded counts",
+   "cls": "observed"
+  },
+  {
+   "id": "E.loc.search",
+   "name": "On-scene location search when location unconfirmed (lognormal)",
+   "value": {
+    "type": "lognormal",
+    "median": 210,
+    "sigma": 0.6,
+    "min": 30,
+    "max": 1800
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "No measured search times; EMRI 2025 narratives describe progressive location confirmation",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.ack",
+   "name": "Crew acknowledgement",
+   "value": {
+    "type": "lognormal",
+    "median": 20,
+    "sigma": 0.5,
+    "min": 5,
+    "max": 180
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.prep",
+   "name": "Vehicle preparation (assignment to departure, excluding ack)",
+   "value": {
+    "type": "lognormal",
+    "median": 50,
+    "sigma": 0.55,
+    "min": 15,
+    "max": 600
+   },
+   "units": "s",
+   "source": "CAG-TN",
+   "geo": "Tamil Nadu 108 audit examples",
+   "n": "2 records (both flagged erroneous)",
+   "period": "2021",
+   "quality": "Anecdotal",
+   "calib": "Both audit records show 60 s assignment→departure; distribution ASSUMED around it",
+   "unc": "Very high",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.equipment.missing",
+   "name": "Probability readiness problem delays departure",
+   "value": {
+    "type": "fixed",
+    "value": 0.1
+   },
+   "units": "probability",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Carried from v1 sim (equipment 90%)",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.equipment.delay",
+   "name": "Delay when readiness problem occurs",
+   "value": {
+    "type": "lognormal",
+    "median": 240,
+    "sigma": 0.5,
+    "min": 60,
+    "max": 1200
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.crew.out",
+   "name": "Crew leaves vehicle with equipment",
+   "value": {
+    "type": "lognormal",
+    "median": 35,
+    "sigma": 0.4,
+    "min": 10,
+    "max": 180
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.walk",
+   "name": "Crew walking speed carrying equipment",
+   "value": {
+    "type": "normal",
+    "mean": 1.15,
+    "sd": 0.12,
+    "min": 0.7,
+    "max": 1.6
+   },
+   "units": "m/s",
+   "source": "CHANDRA-BHARTI-2013",
+   "geo": "Walking 1.25 m/s (sidewalk) reduced for load",
+   "n": "—",
+   "period": "—",
+   "quality": "Derived",
+   "calib": "v1 assumption 1.2 m/s; load reduction ASSUMED",
+   "unc": "±0.2",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.carry",
+   "name": "Patient carry speed on level ground (stretcher/scoop)",
+   "value": {
+    "type": "normal",
+    "mean": 0.55,
+    "sd": 0.08,
+    "min": 0.3,
+    "max": 0.9
+   },
+   "units": "m/s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "v1 assumption 0.55 m/s",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.stairs",
+   "name": "Time per floor (up with equipment / down carrying patient)",
+   "value": {
+    "up": {
+     "type": "lognormal",
+     "median": 18,
+     "sigma": 0.3
+    },
+    "down": {
+     "type": "lognormal",
+     "median": 55,
+     "sigma": 0.35
+    }
+   },
+   "units": "s/floor",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Stair-chair/carry sheet descent; no Indian measurement",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.elevator",
+   "name": "Elevator wait and travel",
+   "value": {
+    "wait": {
+     "type": "lognormal",
+     "median": 50,
+     "sigma": 0.6
+    },
+    "perFloor": 3.5
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.gate",
+   "name": "Gated-society security/entry delay",
+   "value": {
+    "type": "lognormal",
+    "median": 120,
+    "sigma": 0.6,
+    "min": 15,
+    "max": 900
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.assess",
+   "name": "Patient assessment by pathway (lognormal median)",
+   "value": {
+    "trauma": 300,
+    "cardiac": 360,
+    "arrest": 120,
+    "stroke": 300,
+    "resp": 300,
+    "seizure": 240,
+    "unconscious": 300,
+    "diabetic": 240,
+    "abdominal": 240,
+    "poison": 300,
+    "snake": 240,
+    "allergy": 180,
+    "heat": 240,
+    "maternal": 300,
+    "neonatal": 300,
+    "transfer": 180
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "No Indian scene-time distribution in registry; sigma 0.4",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.stabilize",
+   "name": "Stabilisation before movement (lognormal median)",
+   "value": {
+    "trauma": 360,
+    "cardiac": 300,
+    "arrest": 600,
+    "stroke": 120,
+    "resp": 360,
+    "seizure": 240,
+    "unconscious": 240,
+    "diabetic": 180,
+    "abdominal": 120,
+    "poison": 300,
+    "snake": 180,
+    "allergy": 300,
+    "heat": 360,
+    "maternal": 240,
+    "neonatal": 420,
+    "transfer": 120
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Necessary clinical activity — never counted as avoidable delay",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.rescue",
+   "name": "Entrapment extrication after rescue unit arrival",
+   "value": {
+    "type": "lognormal",
+    "median": 900,
+    "sigma": 0.45,
+    "min": 240,
+    "max": 3600
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.load",
+   "name": "Loading patient into ambulance",
+   "value": {
+    "type": "lognormal",
+    "median": 75,
+    "sigma": 0.35,
+    "min": 20,
+    "max": 400
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.hosp.select",
+   "name": "Hospital selection after loading (no decision support)",
+   "value": {
+    "type": "lognormal",
+    "median": 100,
+    "sigma": 0.6,
+    "min": 15,
+    "max": 900
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Includes phone calls to identify a receiving facility",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.prenotify.base",
+   "name": "Probability the existing system pre-notifies the hospital",
+   "value": {
+    "type": "fixed",
+    "value": 0.3
+   },
+   "units": "probability",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Ad-hoc crew phone calls; no audited rate acquired",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.handover",
+   "name": "Hospital handover duration (lognormal)",
+   "value": {
+    "type": "lognormal",
+    "median": 600,
+    "sigma": 0.5,
+    "min": 120,
+    "max": 3600
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "v1 default 12 min mean",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.ed.external",
+   "name": "External ambulance arrivals to each hospital ED",
+   "value": {
+    "district": 4,
+    "tertiary": 7,
+    "private": 2,
+    "chc": 1.5,
+    "phc": 0.5
+   },
+   "units": "arrivals/h",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Background load that creates handover queues",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.dx",
+   "name": "Door-to-diagnosis by pathway (lognormal median; not pre-notified)",
+   "value": {
+    "trauma": 900,
+    "cardiac": 900,
+    "arrest": 120,
+    "stroke": 1800,
+    "resp": 900,
+    "seizure": 1200,
+    "unconscious": 1200,
+    "diabetic": 600,
+    "abdominal": 1800,
+    "poison": 900,
+    "snake": 900,
+    "allergy": 300,
+    "heat": 600,
+    "maternal": 900,
+    "neonatal": 900,
+    "transfer": 600
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "No Indian door-to-needle/balloon distribution in registry",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.dx.prenotified",
+   "name": "Door-to-diagnosis multiplier when team pre-alerted",
+   "value": {
+    "type": "uniform",
+    "min": 0.55,
+    "max": 0.8
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "International pre-alert literature direction; magnitude ASSUMED",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.referral.accept",
+   "name": "Referral acceptance pending time",
+   "value": {
+    "type": "lognormal",
+    "median": 1500,
+    "sigma": 0.6,
+    "min": 120,
+    "max": 10800
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "NHRC Kanpur notice describes referral not completed",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "Very high",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.ift.share",
+   "name": "Inter-facility transfer share of completed pregnancy transports",
+   "value": {
+    "type": "fixed",
+    "value": 0.0575
+   },
+   "units": "fraction",
+   "source": "MAT-IFT",
+   "geo": "AP, CG, and 3 other states (108)",
+   "n": "34,993 of 608,559 transports",
+   "period": "—",
+   "quality": "Published study",
+   "calib": "Direct ratio",
+   "unc": "—",
+   "cls": "observed"
+  },
+  {
+   "id": "E.clean",
+   "name": "Cleaning, restocking and documentation",
+   "value": {
+    "type": "lognormal",
+    "median": 900,
+    "sigma": 0.4,
+    "min": 240,
+    "max": 3600
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.recognition",
+   "name": "Occurrence-to-call (recognition + help-seeking) by pathway (lognormal median)",
+   "value": {
+    "trauma": 120,
+    "cardiac": 1800,
+    "arrest": 90,
+    "stroke": 2700,
+    "resp": 900,
+    "seizure": 300,
+    "unconscious": 240,
+    "diabetic": 900,
+    "abdominal": 3600,
+    "poison": 900,
+    "snake": 1200,
+    "allergy": 300,
+    "heat": 1200,
+    "maternal": 1800,
+    "neonatal": 1200,
+    "transfer": 0
+   },
+   "units": "s",
+   "source": "TRAUMA-7STATE",
+   "geo": "India (multi-source)",
+   "n": "—",
+   "period": "—",
+   "quality": "Mixed",
+   "calib": "Stroke: 57% of West Bengal patients arrived >4.5 h (n=683) — model uses shorter median for the EMS-called subset; cardiac ASSUMED; sigma 0.6",
+   "unc": "Very high",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.threshold",
+   "name": "Contract response thresholds (Rajasthan 108)",
+   "value": {
+    "urban": 20,
+    "rural": 30,
+    "desert": 40
+   },
+   "units": "min",
+   "source": "CAG-RJ",
+   "geo": "Rajasthan",
+   "n": "FY18–22 call records",
+   "period": "2017–22",
+   "quality": "Official audit",
+   "calib": "Direct",
+   "unc": "—",
+   "cls": "observed"
+  },
+  {
+   "id": "E.offmap.speed",
+   "name": "Ambulance speed on off-map (network-level) segments",
+   "value": {
+    "urban": {
+     "type": "lognormal",
+     "median": 6.5,
+     "sigma": 0.25
+    },
+    "highway": {
+     "type": "lognormal",
+     "median": 15,
+     "sigma": 0.2
+    },
+    "rural": {
+     "type": "lognormal",
+     "median": 10,
+     "sigma": 0.25
+    }
+   },
+   "units": "m/s",
+   "source": "TRAUMA-7STATE",
+   "geo": "Calibrated so urban call-to-hospital approaches 38 min median",
+   "n": "—",
+   "period": "—",
+   "quality": "Calibrated",
+   "calib": "Checked against seven-state urban/rural call-to-hospital quartiles",
+   "unc": "±25%",
+   "cls": "fitted"
+  },
+  {
+   "id": "E.base.capable",
+   "name": "Probability existing crews take a time-critical patient directly to a capable hospital",
+   "value": {
+    "type": "fixed",
+    "value": 0.5
+   },
+   "units": "probability",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Baseline fairness: existing protocols route some STEMI/stroke/trauma patients correctly; 0.5 ASSUMED, adjustable",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.operators",
+   "name": "Call-centre operators serving the modelled area",
+   "value": {
+    "type": "fixed",
+    "value": 3
+   },
+   "units": "operators",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "v1 default 3 operators",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.dup",
+   "name": "Duplicate calls per road-crash incident",
+   "value": {
+    "type": "uniform",
+    "min": 0,
+    "max": 3.5
+   },
+   "units": "calls",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Bystander multi-calling; floor of draw used",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.dup.handle",
+   "name": "Operator time spent on each duplicate call",
+   "value": {
+    "type": "lognormal",
+    "median": 45,
+    "sigma": 0.4
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.ward.handover",
+   "name": "Sending-ward patient preparation for inter-facility transfer",
+   "value": {
+    "type": "lognormal",
+    "median": 600,
+    "sigma": 0.5
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.feeder.transfer",
+   "name": "Feeder-to-ambulance patient transfer at rendezvous",
+   "value": {
+    "type": "lognormal",
+    "median": 180,
+    "sigma": 0.35
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.A.info",
+   "name": "Structured reporting: multiplier on information + location stages",
+   "value": {
+    "type": "uniform",
+    "min": 0.55,
+    "max": 0.85
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "Not measured; drawn per mission so benefit varies",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.A.loc",
+   "name": "Structured reporting: residual unconfirmed-location probability",
+   "value": {
+    "type": "fixed",
+    "value": 0.08
+   },
+   "units": "probability",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "Device GPS share; residual covers indoor/feature-phone callers",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.B.dup",
+   "name": "Duplicate-call share in multi-caller incidents handled automatically",
+   "value": {
+    "type": "fixed",
+    "value": 0.7
+   },
+   "units": "share",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "—",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.G.search",
+   "name": "Advance entrance info: multiplier on location search & gate delay",
+   "value": {
+    "type": "uniform",
+    "min": 0.3,
+    "max": 0.6
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "—",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.J.handover",
+   "name": "Advance notification: handover multiplier",
+   "value": {
+    "type": "uniform",
+    "min": 0.7,
+    "max": 0.9
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "v1 assumption 0.83",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.K.accept",
+   "name": "Referral coordination: acceptance-time multiplier",
+   "value": {
+    "type": "uniform",
+    "min": 0.35,
+    "max": 0.7
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "—",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.L.handover",
+   "name": "Digital passport: additional handover multiplier",
+   "value": {
+    "type": "uniform",
+    "min": 0.85,
+    "max": 0.95
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "—",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.M.ready",
+   "name": "Readiness intelligence: residual readiness-problem probability",
+   "value": {
+    "type": "fixed",
+    "value": 0.03
+   },
+   "units": "probability",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "—",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.overhead",
+   "name": "EmergX data-entry overhead added to call handling",
+   "value": {
+    "type": "lognormal",
+    "median": 15,
+    "sigma": 0.4
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "Interventions are not free: structured forms add operator time",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.E.route",
+   "name": "Predictive routing: travel-time multiplier in congestion",
+   "value": {
+    "type": "uniform",
+    "min": 0.85,
+    "max": 0.97
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "Micro twin compares static vs live routing on the same seed",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.H.sig",
+   "name": "Signal priority: residual fraction of per-signal delay",
+   "value": {
+    "type": "uniform",
+    "min": 0.25,
+    "max": 0.55
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "Truncation after minimum green + pedestrian clearance limits the gain (micro twin)",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "X.D.dist",
+   "name": "Location-aware dispatch: distance multiplier when a nearer unit exists",
+   "value": {
+    "type": "uniform",
+    "min": 0.7,
+    "max": 0.95
+   },
+   "units": "x",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Hypothesis",
+   "calib": "Applies only when ≥2 units are free (probability from fleet utilisation)",
+   "unc": "—",
+   "cls": "assumed"
+  }
+ ]
+}

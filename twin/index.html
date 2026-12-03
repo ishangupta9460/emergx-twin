@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EmergX Twin — Indian Emergency Response Digital Twin</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230ea5e9'/><path d='M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z' fill='white'/></svg>">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#twin"><span class="logo">+</span><span>EmergX <b>Twin</b><small>Indian emergency-response digital twin</small></span></a>
+  <div class="tb-group">
+    <label class="sr" for="scnSel">Scenario</label>
+    <select id="scnSel" title="Scenario"></select>
+    <label class="seed" title="Random seed (common random numbers for both worlds)">seed <input id="seed" type="number" value="42" min="1" max="99999"></label>
+    <button id="btnRestart" class="ghost" title="Rebuild the paired worlds">↻ Rebuild</button>
+  </div>
+  <div class="tb-group play">
+    <button id="btnPlay" class="primary" title="Play / pause (Space)">▶</button>
+    <button id="btnStep" title="Step 1 s">⏵︎1s</button>
+    <button id="btnNext" title="Run to the next milestone in either world (N)">⏭ next event</button>
+    <div class="speeds" id="speeds" role="group" aria-label="Playback speed"></div>
+  </div>
+  <div class="clock"><span id="clock">18:15:00</span><small id="simT">t = 0:00</small><small id="lag" class="lag" hidden>CPU-limited</small></div>
+  <div class="tb-group">
+    <div class="seg" id="viewSeg" role="group" aria-label="View"><button data-v="split" class="on">Split</button><button data-v="base">Existing</button><button data-v="emx">EmergX</button></div>
+    <button id="btnFollow" class="toggle on" title="Camera follows the ambulance (F)">◎ Follow</button>
+    <button id="btnLayers" class="ghost" title="Layers">☰ Layers</button>
+  </div>
+</header>
+<div id="layersPop" class="pop" hidden>
+  <label><input type="checkbox" data-l="labels" checked> Labels</label>
+  <label><input type="checkbox" data-l="routes" checked> Routes & incidents</label>
+  <label><input type="checkbox" data-l="signals" checked> Signals & countdowns</label>
+  <label><input type="checkbox" data-l="peds" checked> Pedestrians</label>
+  <label><input type="checkbox" data-l="decor" checked> Buildings & trees</label>
+</div>
+<nav class="rail" aria-label="Modules">
+  <a href="#twin" data-m="twin"><i>◉</i>Live twin</a>
+  <a href="#scenarios" data-m="scenarios"><i>▦</i>Scenario lab</a>
+  <a href="#batch" data-m="batch"><i>∑</i>Batch stats</a>
+  <a href="#validation" data-m="validation"><i>✓</i>Validation</a>
+  <a href="#replay" data-m="replay"><i>⟲</i>Case replay</a>
+  <a href="#evidence" data-m="evidence"><i>§</i>Evidence</a>
+  <a href="#methods" data-m="methods"><i>ⓘ</i>Methods</a>
+  <a href="../index.html" class="out"><i>↗</i>Observatory</a>
+</nav>
+<main>
+  <section id="m-twin" class="module">
+    <div class="stage" id="stage">
+      <div class="vp" id="vpB"><canvas></canvas>
+        <div class="hud"><div class="tag base">EXISTING SYSTEM</div><div class="race"><b data-k="resp">—</b><span data-k="stage">—</span></div><div class="sub" data-k="sub"></div></div>
+        <div class="why" data-k="why"></div>
+      </div>
+      <div class="vp" id="vpE"><canvas></canvas>
+        <div class="hud"><div class="tag emx">EMERGX</div><div class="race"><b data-k="resp">—</b><span data-k="stage">—</span></div><div class="sub" data-k="sub"></div></div>
+        <div class="why" data-k="why"></div>
+      </div>
+      <div id="loading" class="loading" hidden><div class="spin"></div><div id="loadingText">Building paired worlds…</div></div>
+      <div class="legend">
+        <span><i style="background:#fff;border:2px solid #dc2626"></i>Ambulance</span><span><i style="background:#facc15"></i>Auto</span><span><i style="background:#ea580c"></i>Bus</span><span><i style="background:#38bdf8"></i>E-rickshaw</span><span><i style="background:#1f2937;border-radius:50%"></i>2-wheeler</span><span><i style="background:#334155;border-radius:50%;width:6px;height:6px"></i>Pedestrian</span><span><i style="background:#f97316;border-radius:50%"></i>EMS crew</span>
+      </div>
+    </div>
+    <div class="scrub"><canvas id="scrub" title="Click to jump; markers are milestones (top: existing, bottom: EmergX)"></canvas></div>
+    <aside class="side">
+      <div class="tabs" role="tablist">
+        <button data-t="mission" class="on">Mission</button><button data-t="delays">Delays</button><button data-t="traffic">Traffic</button><button data-t="iv">Interventions</button><button data-t="inspect">Inspector</button><button data-t="log">Event log</button>
+      </div>
+      <div class="tabpane" id="t-mission"></div>
+      <div class="tabpane" id="t-delays" hidden></div>
+      <div class="tabpane" id="t-traffic" hidden></div>
+      <div class="tabpane" id="t-iv" hidden></div>
+      <div class="tabpane" id="t-inspect" hidden></div>
+      <div class="tabpane" id="t-log" hidden></div>
+    </aside>
+  </section>
+  <section id="m-scenarios" class="module page" hidden></section>
+  <section id="m-batch" class="module page" hidden></section>
+  <section id="m-validation" class="module page" hidden></section>
+  <section id="m-replay" class="module page" hidden></section>
+  <section id="m-evidence" class="module page" hidden></section>
+  <section id="m-methods" class="module page" hidden></section>
+</main>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

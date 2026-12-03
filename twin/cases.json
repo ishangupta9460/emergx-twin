@@ -1,0 +1,178 @@
+[
+  {
+    "id": "TN-AUDIT-01",
+    "region": "Tamil Nadu",
+    "district": "Chennai",
+    "type": "Trauma / two-wheeler crash",
+    "location": "Urban road",
+    "date": "2021-10-25",
+    "source": "CAG-TN",
+    "transport": "108 response; transport not documented",
+    "distanceKm": 1,
+    "events": [
+      [
+        "Call logged",
+        "2021-10-25T16:04:58+05:30"
+      ],
+      [
+        "T09 Assignment",
+        "2021-10-25T16:05:34+05:30"
+      ],
+      [
+        "T11 Departed",
+        "2021-10-25T16:06:34+05:30"
+      ],
+      [
+        "T12 Scene arrival",
+        "2021-10-26T10:06:00+05:30"
+      ]
+    ],
+    "notes": "Audit presents this as erroneous capture. Closure record describes first aid. True arrival, patient contact, destination, referral and outcome are unavailable."
+  },
+  {
+    "id": "TN-AUDIT-02",
+    "region": "Tamil Nadu",
+    "district": "Villupuram",
+    "type": "Medical / acute abdomen",
+    "location": "District-level only",
+    "date": "2021-10-30",
+    "source": "CAG-TN",
+    "transport": "108 hospital transport recorded",
+    "distanceKm": 196,
+    "events": [
+      [
+        "Call logged",
+        "2021-10-30T08:51:50+05:30"
+      ],
+      [
+        "T09 Assignment",
+        "2021-10-30T08:53:19+05:30"
+      ],
+      [
+        "T11 Departed",
+        "2021-10-30T08:54:19+05:30"
+      ],
+      [
+        "T12 Scene arrival",
+        "2021-10-30T09:08:00+05:30"
+      ]
+    ],
+    "notes": "Audit presents this as erroneous capture. The audit verified a 6.4 km location-to-location distance against 196 km recorded mileage. Patient contact, destination, referral and outcome are unavailable."
+  },
+  {
+    "id": "KL-RAIL-25",
+    "type": "Fall from train in a remote area",
+    "region": "Kerala",
+    "district": "Thiruvananthapuram",
+    "date": "2025-04-23",
+    "location": "Railway corridor at night",
+    "transport": "108 road ambulance",
+    "claim": "Ambulance provider report",
+    "source": "EMRI-2025",
+    "url": "https://www.emri.in/wp-content/uploads/2025/10/EM-Care-Apr-may-June-Final_compressed.pdf#page=11",
+    "events": [
+      [
+        "Call logged",
+        "22:17 IST"
+      ],
+      [
+        "Location confirmed progressively",
+        "The caller shared a live location. The ambulance was based about 20 km away, according to the report."
+      ],
+      [
+        "Crew reached the patient",
+        "After searching in poor visibility, crew members located the patient near the track using the light from her phone."
+      ],
+      [
+        "Receiving hospital",
+        "Government Medical College Hospital, Thiruvananthapuram"
+      ]
+    ],
+    "notes": "Vehicle arrival, physical contact and handover times were not published. The reported 20 km is from base to scene and cannot be interpreted as walking distance."
+  },
+  {
+    "id": "TN-RAIL-25",
+    "type": "Crew walked to a patient near the railway",
+    "region": "Tamil Nadu",
+    "district": "Krishnagiri receiving area",
+    "date": "2025-05-24",
+    "location": "Railway corridor",
+    "transport": "108 road ambulance",
+    "claim": "Ambulance provider report",
+    "source": "EMRI-2025",
+    "url": "https://www.emri.in/wp-content/uploads/2025/10/EM-Care-Apr-may-June-Final_compressed.pdf#page=17",
+    "events": [
+      [
+        "Call logged",
+        "07:25 IST"
+      ],
+      [
+        "Crew went on foot",
+        "A crew member reported walking approximately 1 km to reach the patient."
+      ],
+      [
+        "Rescue and transport",
+        "The provider describes police and railway staff assisting the rescue, followed by transfer to the ambulance and transport."
+      ],
+      [
+        "Receiving hospital",
+        "Government Medical College Hospital, Krishnagiri"
+      ]
+    ],
+    "notes": "The bulletin gives conflicting descriptions of the precise injury and a team header that differs from the dispatch and receiving locations. The record preserves the access sequence, with no walking or extraction duration inferred."
+  },
+  {
+    "id": "UP-RAIL-25",
+    "type": "Railway platform injury",
+    "region": "Uttar Pradesh",
+    "district": "Basti",
+    "date": "2025-06-08",
+    "location": "Railway station",
+    "transport": "108 road ambulance",
+    "claim": "Ambulance provider report",
+    "source": "EMRI-2025",
+    "url": "https://www.emri.in/wp-content/uploads/2025/10/EM-Care-Apr-may-June-Final_compressed.pdf#page=32",
+    "events": [
+      [
+        "Call logged",
+        "15:47 IST"
+      ],
+      [
+        "Scene response",
+        "Crew reached the station, assessed the patient and moved him to the ambulance."
+      ],
+      [
+        "Receiving hospital",
+        "District Hospital, Basti"
+      ]
+    ],
+    "notes": "Arrival, extraction and handover times were not published. The provider describes condition at handover, with no independent follow-up."
+  },
+  {
+    "id": "UP-REFERRAL-25",
+    "type": "Hospital referral did not take place",
+    "region": "Uttar Pradesh",
+    "district": "Kanpur",
+    "date": "2025-08-09",
+    "location": "Hospital referral",
+    "transport": "Transfer not completed, according to notice",
+    "claim": "NHRC notice about reported allegations",
+    "source": "NHRC-KANPUR",
+    "url": "https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2158888&lang=2&reg=48",
+    "events": [
+      [
+        "Referral advised",
+        "A higher-level facility was recommended, according to the report cited by NHRC."
+      ],
+      [
+        "Transport disputed",
+        "The report describes a wait for a police escort. Police reportedly said the ambulance was unavailable."
+      ],
+      [
+        "Reported outcome",
+        "The patient died before the transfer."
+      ]
+    ],
+    "notes": "The notice records conflicting accounts. It establishes that NHRC sought information, while responsibility and an independently verified waiting time remain unresolved in this source."
+  }
+]

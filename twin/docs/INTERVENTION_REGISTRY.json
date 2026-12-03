@@ -1,0 +1,157 @@
+{
+ "generated": "2026-12-03",
+ "note": "All effect magnitudes are ASSUMED hypotheses (class \"assumed\"); no EmergX deployment data exist.",
+ "interventions": [
+  {
+   "id": "A",
+   "name": "Structured emergency reporting",
+   "mechanism": "Call handling: information+location share of assignment time × X.A.info; unverified-location probability E.loc.uncertain → X.A.loc; adds X.overhead.",
+   "parameters": [
+    "X.A.info",
+    "X.A.loc"
+   ],
+   "targetsDelayCategories": [
+    "Information collection",
+    "Incorrect location",
+    "Route mismatch",
+    "Rescue"
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Duplicate detection & verification",
+   "mechanism": "Duplicate calls clustered; operator time on duplicates × (1 − X.B.dup).",
+   "parameters": [
+    "X.B.dup"
+   ],
+   "targetsDelayCategories": [
+    "Call queue"
+   ]
+  },
+  {
+   "id": "C",
+   "name": "Ambulance capability matching",
+   "mechanism": "Unit type matched to pathway (ALS when PATHWAYS.als).",
+   "parameters": [],
+   "targetsDelayCategories": []
+  },
+  {
+   "id": "D",
+   "name": "Location-aware resource dispatch",
+   "mechanism": "Unit chosen by live-route ETA (micro); distance × X.D.dist when ≥2 units free (batch).",
+   "parameters": [
+    "X.D.dist"
+   ],
+   "targetsDelayCategories": []
+  },
+  {
+   "id": "E",
+   "name": "Predictive traffic routing",
+   "mechanism": "Live-speed routing + re-route every 40 s (micro); driving × X.E.route in peak/severe (batch).",
+   "parameters": [
+    "X.E.route"
+   ],
+   "targetsDelayCategories": [
+    "Traffic congestion",
+    "Queue spillback",
+    "Road obstruction"
+   ]
+  },
+  {
+   "id": "F",
+   "name": "Last-mile accessibility intelligence",
+   "mechanism": "Last-mile: 4W stages at lane mouth, bike responder enters; lane extra time removed (batch).",
+   "parameters": [],
+   "targetsDelayCategories": [
+    "Access limitation",
+    "Crew walking"
+   ]
+  },
+  {
+   "id": "G",
+   "name": "Advance entrance & extraction information",
+   "mechanism": "Gate/entrance information: gate time × X.G.search; no wrong-entrance search.",
+   "parameters": [
+    "X.G.search"
+   ],
+   "targetsDelayCategories": [
+    "Extraction"
+   ]
+  },
+  {
+   "id": "H",
+   "name": "Authorised safe signal priority",
+   "mechanism": "Signal priority request ≤260 m; truncation after T.sig.mingreen + pedestrian clearance; hold ≤ T.sig.maxhold (micro); per-signal delay × X.H.sig (batch).",
+   "parameters": [
+    "X.H.sig"
+   ],
+   "targetsDelayCategories": [
+    "Red signal",
+    "Delayed yielding",
+    "Junction conflict"
+   ]
+  },
+  {
+   "id": "I",
+   "name": "Hospital capability & readiness matching",
+   "mechanism": "Hospital chosen by capability + bay status; removes hospital-selection time and second transfers.",
+   "parameters": [],
+   "targetsDelayCategories": [
+    "Hospital selection",
+    "Hospital queue"
+   ]
+  },
+  {
+   "id": "J",
+   "name": "Advance hospital notification",
+   "mechanism": "Pre-notification: handover × X.J.handover, diagnostics × E.dx.prenotified.",
+   "parameters": [
+    "X.J.handover"
+   ],
+   "targetsDelayCategories": [
+    "Communication",
+    "Handover"
+   ]
+  },
+  {
+   "id": "K",
+   "name": "Referral coordination",
+   "mechanism": "Referral acceptance × X.K.accept.",
+   "parameters": [
+    "X.K.accept"
+   ],
+   "targetsDelayCategories": [
+    "Referral"
+   ]
+  },
+  {
+   "id": "L",
+   "name": "Structured digital passport",
+   "mechanism": "Digital passport: handover × X.L.handover.",
+   "parameters": [
+    "X.L.handover"
+   ],
+   "targetsDelayCategories": []
+  },
+  {
+   "id": "M",
+   "name": "Readiness intelligence",
+   "mechanism": "Readiness: equipment/crew problem probability → X.M.ready.",
+   "parameters": [
+    "X.M.ready"
+   ],
+   "targetsDelayCategories": [
+    "Vehicle preparation"
+   ]
+  },
+  {
+   "id": "N",
+   "name": "Demand prediction & fleet positioning",
+   "mechanism": "One idle unit repositioned to predicted hotspot (micro only).",
+   "parameters": [],
+   "targetsDelayCategories": [
+    "Resource unavailable"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,753 @@
+{
+ "families": {
+  "A": "Urban arterial & junction incidents",
+  "B": "Residential lanes & last-mile access",
+  "C": "High-rise / building extraction",
+  "D": "Highway & intercity trauma",
+  "E": "Semi-urban, rail-gate & market",
+  "F": "Rural & hill access",
+  "G": "Hospital capability, referral & handover",
+  "H": "Dispatch & information failures",
+  "I": "Resource stress & surge",
+  "J": "Weather, night & special conditions"
+ },
+ "scenarios": [
+  {
+   "id": "jaipur-peak-accident",
+   "family": "A",
+   "title": "Jaipur evening peak — arterial road crash",
+   "desc": "Two-wheeler vs car crash on a 6-lane Tonk-Road-type arterial at 18:15, blocking the kerb lane near a signalised junction. Primary acceptance scenario.",
+   "env": "urban",
+   "site": "arterialNearJ",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "arterial-two-lanes",
+   "family": "A",
+   "title": "Arterial crash blocking two lanes",
+   "desc": "Multi-vehicle crash closing two of three lanes; rubbernecking on the opposite carriageway.",
+   "env": "urban",
+   "site": "arterialMid",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "median-side",
+   "family": "A",
+   "title": "Median-side crash, U-turn needed",
+   "desc": "Patient on the opposite carriageway behind a closed median; ambulance must find a crossing point.",
+   "env": "urban",
+   "site": "oppCarriageway",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "junction-gridlock",
+   "family": "A",
+   "title": "Severe peak with junction spill-back",
+   "desc": "Demand above capacity; queues spill back through the next junction.",
+   "env": "urban",
+   "site": "afterJ",
+   "path": "trauma",
+   "traffic": "severe",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "construction-zone",
+   "family": "A",
+   "title": "Crash near a construction zone",
+   "desc": "Metro-style works narrow the carriageway by one lane upstream of the incident.",
+   "env": "urban",
+   "site": "crossRoad",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "stemi-cross-road",
+   "family": "A",
+   "title": "Suspected heart attack — needs cath lab",
+   "desc": "Chest pain at a shop on a 4-lane cross road; nearest hospital has no cath lab.",
+   "env": "urban",
+   "site": "crossRoad",
+   "path": "cardiac",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "gully-cardiac",
+   "family": "B",
+   "title": "Cardiac arrest deep in a narrow lane",
+   "desc": "3 m colony gully with parked two-wheelers; four-wheeler ambulance cannot pass.",
+   "env": "urban",
+   "site": "gully1deep",
+   "path": "arrest",
+   "traffic": "moderate",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "gully-stroke",
+   "family": "B",
+   "title": "Stroke in a colony lane",
+   "desc": "Stroke symptoms in a residential lane; time to CT matters.",
+   "env": "urban",
+   "site": "gully2",
+   "path": "stroke",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "market-lane",
+   "family": "B",
+   "title": "Collapse inside a crowded market lane",
+   "desc": "Encroached market lane with hand-carts and pedestrians.",
+   "env": "urban",
+   "site": "market",
+   "path": "unconscious",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "tower-lift",
+   "family": "C",
+   "title": "High-rise, 11th floor, lift working",
+   "desc": "Patient on the 11th floor of a gated society tower.",
+   "env": "urban",
+   "site": "tower",
+   "path": "cardiac",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "tower-nolift",
+   "family": "C",
+   "title": "High-rise, lift out of service",
+   "desc": "Stair carry from the 7th floor; crew requests extra hands.",
+   "env": "urban",
+   "site": "tower",
+   "path": "resp",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "wrong-entrance",
+   "family": "C",
+   "title": "Gated complex — wrong entrance",
+   "desc": "Ambulance arrives at the closed rear gate of a large complex.",
+   "env": "urban",
+   "site": "towerEntrance",
+   "path": "seizure",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "highway-remote",
+   "family": "D",
+   "title": "Highway crash far from town",
+   "desc": "Truck–car collision on a 4-lane national highway, 9 km from the nearest town.",
+   "env": "highway",
+   "site": "remote",
+   "path": "trauma",
+   "traffic": "moderate",
+   "weather": "clear",
+   "hour": 22
+  },
+  {
+   "id": "highway-wrongside",
+   "family": "D",
+   "title": "Highway crash on the opposite carriageway",
+   "desc": "Ambulance approaches from the wrong side and must use a U-turn gap.",
+   "env": "highway",
+   "site": "remoteWB",
+   "path": "trauma",
+   "traffic": "moderate",
+   "weather": "clear",
+   "hour": 15
+  },
+  {
+   "id": "highway-near-town",
+   "family": "D",
+   "title": "Highway crash near town junction",
+   "desc": "Crash near the town junction; the CHC cannot manage major trauma.",
+   "env": "highway",
+   "site": "nearCity",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18
+  },
+  {
+   "id": "semi-railgate",
+   "family": "E",
+   "title": "Rail level-crossing closed on route",
+   "desc": "Obstetric emergency in a semi-urban settlement; the level crossing closes during transport.",
+   "env": "semiurban",
+   "site": "settlement",
+   "path": "maternal",
+   "traffic": "moderate",
+   "weather": "clear",
+   "hour": 11
+  },
+  {
+   "id": "semi-market",
+   "family": "E",
+   "title": "Weekly market day crash",
+   "desc": "Two-wheeler crash in the main bazaar on market day.",
+   "env": "semiurban",
+   "site": "market",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 17
+  },
+  {
+   "id": "rural-snake",
+   "family": "F",
+   "title": "Snake bite in a village at night",
+   "desc": "Farm worker bitten; unpaved approach, CHC 14 km off-map.",
+   "env": "rural",
+   "site": "farm",
+   "path": "snake",
+   "traffic": "light",
+   "weather": "clear",
+   "hour": 21.5
+  },
+  {
+   "id": "hill-maternal",
+   "family": "F",
+   "title": "Hill settlement — obstetric emergency",
+   "desc": "Steep single-lane road; ambulance stages at the last motorable point.",
+   "env": "hill",
+   "site": "village",
+   "path": "maternal",
+   "traffic": "free",
+   "weather": "clear",
+   "hour": 4
+  },
+  {
+   "id": "referral-transfer",
+   "family": "G",
+   "title": "Inter-facility transfer for PCI",
+   "desc": "STEMI diagnosed at the District Hospital; needs transfer to a cath lab.",
+   "env": "urban",
+   "site": "crossRoad",
+   "path": "transfer",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "ed-crowded",
+   "family": "G",
+   "title": "Crowded emergency department",
+   "desc": "Tertiary ED at 1.8× normal arrivals; handover delay builds.",
+   "env": "urban",
+   "site": "arterialMid",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "location-vague",
+   "family": "H",
+   "title": "Caller cannot describe the location",
+   "desc": "Bystander gives a landmark only; operators search for the address.",
+   "env": "urban",
+   "site": "colony",
+   "path": "unconscious",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "duplicate-calls",
+   "family": "H",
+   "title": "Many duplicate calls clog the line",
+   "desc": "A visible crash triggers many calls; others queue behind them.",
+   "env": "urban",
+   "site": "busStop",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "fleet-stress",
+   "family": "I",
+   "title": "Fleet stretched — nearest unit busy",
+   "desc": "Several concurrent calls; nearest ALS is out.",
+   "env": "urban",
+   "site": "arterialMid",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "breakdown",
+   "family": "I",
+   "title": "Assigned ambulance breaks down",
+   "desc": "First assigned vehicle is unavailable at check-out.",
+   "env": "urban",
+   "site": "afterJ",
+   "path": "trauma",
+   "traffic": "peak",
+   "weather": "clear",
+   "hour": 18.25
+  },
+  {
+   "id": "monsoon-night",
+   "family": "J",
+   "title": "Monsoon night crash",
+   "desc": "Heavy rain at 21:30; lower speeds and visibility.",
+   "env": "urban",
+   "site": "arterialMid",
+   "path": "trauma",
+   "traffic": "moderate",
+   "weather": "rain",
+   "hour": 21.5
+  },
+  {
+   "id": "fog-highway",
+   "family": "J",
+   "title": "Dense fog on the highway",
+   "desc": "Winter fog at 06:00 on the highway.",
+   "env": "highway",
+   "site": "remote",
+   "path": "trauma",
+   "traffic": "light",
+   "weather": "fog",
+   "hour": 6
+  },
+  {
+   "id": "heatwave",
+   "family": "J",
+   "title": "Heatstroke on a heatwave afternoon",
+   "desc": "Afternoon heatwave; heatstroke near a bus stop.",
+   "env": "urban",
+   "site": "busStop",
+   "path": "heat",
+   "traffic": "moderate",
+   "weather": "heat",
+   "hour": 15
+  }
+ ],
+ "pathways": {
+  "trauma": {
+   "label": "Road trauma",
+   "need": "trauma",
+   "als": 1
+  },
+  "cardiac": {
+   "label": "Suspected heart attack (STEMI)",
+   "need": "pci",
+   "als": 1
+  },
+  "arrest": {
+   "label": "Cardiac arrest",
+   "need": "ed",
+   "als": 1
+  },
+  "stroke": {
+   "label": "Suspected stroke",
+   "need": "stroke",
+   "als": 0
+  },
+  "resp": {
+   "label": "Respiratory distress / asthma",
+   "need": "ed",
+   "als": 1
+  },
+  "seizure": {
+   "label": "Seizure",
+   "need": "ed",
+   "als": 0
+  },
+  "unconscious": {
+   "label": "Unconscious patient",
+   "need": "ct",
+   "als": 1
+  },
+  "diabetic": {
+   "label": "Diabetic emergency",
+   "need": "ed",
+   "als": 0
+  },
+  "abdominal": {
+   "label": "Acute abdomen",
+   "need": "surgery",
+   "als": 0
+  },
+  "poison": {
+   "label": "Poisoning",
+   "need": "icu",
+   "als": 1
+  },
+  "snake": {
+   "label": "Snake bite",
+   "need": "asv",
+   "als": 0
+  },
+  "allergy": {
+   "label": "Severe allergic reaction",
+   "need": "ed",
+   "als": 1
+  },
+  "heat": {
+   "label": "Heatstroke",
+   "need": "icu",
+   "als": 0
+  },
+  "maternal": {
+   "label": "Obstetric emergency",
+   "need": "obs",
+   "als": 0
+  },
+  "neonatal": {
+   "label": "Neonatal emergency",
+   "need": "nicu",
+   "als": 1
+  },
+  "transfer": {
+   "label": "Inter-facility transfer",
+   "need": "pci",
+   "als": 1
+  }
+ },
+ "milestones": [
+  [
+   "occur",
+   "Emergency occurrence"
+  ],
+  [
+   "detect",
+   "Detection"
+  ],
+  [
+   "recog",
+   "Recognition"
+  ],
+  [
+   "request",
+   "Request for assistance"
+  ],
+  [
+   "callinit",
+   "Call initiation"
+  ],
+  [
+   "connect",
+   "Call connection"
+  ],
+  [
+   "queue",
+   "Call queue"
+  ],
+  [
+   "info",
+   "Information collection"
+  ],
+  [
+   "locconf",
+   "Location confirmation"
+  ],
+  [
+   "classify",
+   "Classification"
+  ],
+  [
+   "triage",
+   "Triage"
+  ],
+  [
+   "search",
+   "Resource search"
+  ],
+  [
+   "assign",
+   "Ambulance assignment"
+  ],
+  [
+   "ack",
+   "Acknowledgement"
+  ],
+  [
+   "prep",
+   "Vehicle preparation"
+  ],
+  [
+   "depart",
+   "Departure"
+  ],
+  [
+   "travel",
+   "Travel to incident area"
+  ],
+  [
+   "locsearch",
+   "Location search"
+  ],
+  [
+   "accesspt",
+   "Access point identification"
+  ],
+  [
+   "arrive",
+   "Vehicle arrival"
+  ],
+  [
+   "crewout",
+   "Crew leaves vehicle"
+  ],
+  [
+   "contact",
+   "Physical patient contact"
+  ],
+  [
+   "assess",
+   "Patient assessment"
+  ],
+  [
+   "stabilize",
+   "Stabilization"
+  ],
+  [
+   "rescue",
+   "Rescue coordination"
+  ],
+  [
+   "extractprep",
+   "Extraction preparation"
+  ],
+  [
+   "extract",
+   "Extraction"
+  ],
+  [
+   "tovehicle",
+   "Movement to vehicle"
+  ],
+  [
+   "load",
+   "Loading"
+  ],
+  [
+   "hospsel",
+   "Hospital selection"
+  ],
+  [
+   "notify",
+   "Hospital notification"
+  ],
+  [
+   "hack",
+   "Hospital acknowledgement"
+  ],
+  [
+   "departh",
+   "Departure toward hospital"
+  ],
+  [
+   "arriveh",
+   "Hospital arrival"
+  ],
+  [
+   "unload",
+   "Unloading"
+  ],
+  [
+   "hostart",
+   "Handover begins"
+  ],
+  [
+   "hoend",
+   "Handover completed"
+  ],
+  [
+   "htriage",
+   "Hospital triage"
+  ],
+  [
+   "dx",
+   "Diagnostics"
+  ],
+  [
+   "treat",
+   "Appropriate treatment begins"
+  ],
+  [
+   "referral",
+   "Additional referral"
+  ],
+  [
+   "clean",
+   "Cleaning and restocking"
+  ],
+  [
+   "doc",
+   "Documentation"
+  ],
+  [
+   "return",
+   "Return or repositioning"
+  ],
+  [
+   "avail",
+   "Ambulance available again"
+  ]
+ ],
+ "delayCategories": {
+  "Call queue": {
+   "nec": 0,
+   "iv": "B"
+  },
+  "Information collection": {
+   "nec": 0,
+   "iv": "A"
+  },
+  "Resource unavailable": {
+   "nec": 0,
+   "iv": "N"
+  },
+  "Vehicle preparation": {
+   "nec": 0,
+   "iv": "M"
+  },
+  "Traffic congestion": {
+   "nec": 0,
+   "iv": "E"
+  },
+  "Red signal": {
+   "nec": 0,
+   "iv": "H"
+  },
+  "Queue spillback": {
+   "nec": 0,
+   "iv": "E"
+  },
+  "Delayed yielding": {
+   "nec": 0,
+   "iv": "H"
+  },
+  "Road obstruction": {
+   "nec": 0,
+   "iv": "E"
+  },
+  "Pedestrian conflict": {
+   "nec": 0,
+   "iv": ""
+  },
+  "Junction conflict": {
+   "nec": 0,
+   "iv": "H"
+  },
+  "Incorrect location": {
+   "nec": 0,
+   "iv": "A"
+  },
+  "Route mismatch": {
+   "nec": 0,
+   "iv": "A"
+  },
+  "Access limitation": {
+   "nec": 0,
+   "iv": "F"
+  },
+  "Crew walking": {
+   "nec": 0,
+   "iv": "F"
+  },
+  "Necessary clinical assessment": {
+   "nec": 1,
+   "iv": ""
+  },
+  "Necessary stabilization": {
+   "nec": 1,
+   "iv": ""
+  },
+  "Rescue": {
+   "nec": 1,
+   "iv": "A"
+  },
+  "Extraction": {
+   "nec": 1,
+   "iv": "G"
+  },
+  "Hospital selection": {
+   "nec": 0,
+   "iv": "I"
+  },
+  "Communication": {
+   "nec": 0,
+   "iv": "J"
+  },
+  "Hospital queue": {
+   "nec": 0,
+   "iv": "I"
+  },
+  "Handover": {
+   "nec": 0,
+   "iv": "J"
+  },
+  "Referral": {
+   "nec": 0,
+   "iv": "K"
+  },
+  "Free-flow travel": {
+   "nec": 1,
+   "iv": ""
+  },
+  "Network-level travel": {
+   "nec": 1,
+   "iv": ""
+  }
+ },
+ "dimensions": {
+  "environment": [
+   "urban",
+   "highway",
+   "semiurban",
+   "rural",
+   "hill"
+  ],
+  "traffic": [
+   "free",
+   "light",
+   "moderate",
+   "peak",
+   "severe"
+  ],
+  "weather": [
+   "clear",
+   "rain",
+   "fog",
+   "heat"
+  ],
+  "access": [
+   "road",
+   "gully",
+   "building",
+   "feeder"
+  ],
+  "hour": "0–24 h (light: day / evening / night)",
+  "crash": "0–2 lanes, median-side, entrapment",
+  "resources": "operators, fleet types, breakdown, ED load"
+ }
+}
