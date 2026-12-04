@@ -649,4 +649,4 @@ export function seedTraffic(w) {
   }
 }
 export function addObstacle(w, o) { const id = 'O' + (w.obst.length + 1); const ob = { id, on: true, ...o }; w.obst.push(ob); return ob; }
-export function log(w, kind, text, extra = {}) { w.log.push({ t: w.t, kind, text, ...extra }); if (w.log.length > 4000) w.log.splice(0, 1000); }
+export function log(w, kind, text, extra = {}) { if (kind === 'ms' && !extra.quiet) w.msN = (w.msN || 0) + 1; w.log.push({ t: w.t, kind, text, ...extra }); if (w.log.length > 4000) w.log.splice(0, 1000); }

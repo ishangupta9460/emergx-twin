@@ -33,7 +33,7 @@ const views = [['base', RB, $('#vpB')], ['emx', RE, $('#vpE')]];
 const SNAP_EVERY = 20; // s
 
 // ───────────── worlds ─────────────
-function loading(on, text = 'Building paired worlds…') { $('#loading').hidden = !on; $('#loadingText').textContent = text; }
+function loading(on, text = 'Building paired worlds…', stop = false) { $('#loading').hidden = !on; $('#loadingText').textContent = text; $('#loadingStop').hidden = !stop; }
 function build() {
   S.playing = false; updPlay(); loading(true, `Warming up traffic for “${S.scn.title}”… (both worlds start from the same state)`);
   setTimeout(() => {
@@ -61,15 +61,24 @@ async function seek(t) {
   loading(false); S.acc = 0; S.busy = false; renderPanels(true); if (wasPlaying) { S.playing = true; updPlay(); }
 }
 async function nextEvent() {
-  if (S.busy || !S.base) return; S.busy = true; S.playing = false; updPlay();
-  const tLim = S.base.t + 900, newMs = w => { const n = w.log.length; return () => { for (let i = n; i < w.log.length; i++) if (w.log[i].kind === 'ms') return true; return false; }; };
-  const hB = newMs(S.base), hE = newMs(S.emx);
-  loading(true, 'Running to next milestone…');
-  while (S.base.t < tLim) { const tEnd = performance.now() + 40; let hit = false; while (performance.now() < tEnd) { stepBoth(); if (hB() || hE()) { hit = true; break; } } if (hit) break; loading(true, `Running to next milestone… ${mmss(S.base.t)}`); await frame0(); }
-  loading(false); S.busy = false; renderPanels(true);
+  if (S.busy) { S.cancel = true; return; }
+  if (!S.base) return; S.busy = true; S.cancel = false; S.playing = false; updPlay();
+  // count milestones instead of log indices: the log is trimmed at 4000 entries
+  const nB = S.base.msN || 0, nE = S.emx.msN || 0, tLim = S.base.t + 300;
+  const hit = () => (S.base.msN || 0) > nB || (S.emx.msN || 0) > nE;
+  try {
+    while (S.base.t < tLim && !hit() && !S.cancel) {
+      const tEnd = performance.now() + 40;
+      while (performance.now() < tEnd && S.base.t < tLim && !hit()) stepBoth();
+      loading(true, `Running to next milestone… ${mmss(S.base.t)}`, true);
+      await frame0();
+    }
+  } finally { loading(false); S.busy = false; S.acc = 0; renderPanels(true); }
+  if (!hit()) return toast(S.cancel ? `Stopped at ${mmss(S.base.t)}` : `No milestone in the next 5 simulated minutes. Paused at ${mmss(S.base.t)}`);
   const lb = S.base.log.filter(l => l.kind === 'ms').at(-1), le = S.emx.log.filter(l => l.kind === 'ms').at(-1); toast(`t ${mmss(S.base.t)} — ${(le?.t ?? -1) >= (lb?.t ?? -1) ? 'EmergX: ' + le?.text : 'Existing: ' + lb?.text}`);
 }
-const frame0 = () => new Promise(r => requestAnimationFrame(r));
+// rAF alone never fires in a background tab; the timeout keeps long runs moving
+const frame0 = () => new Promise(r => { requestAnimationFrame(r); setTimeout(r, 50); });
 
 // ───────────── main loop ─────────────
 function loop(now) {
@@ -78,7 +87,9 @@ function loop(now) {
     S.acc += dt * S.speed; const tEnd = performance.now() + 30; let n = 0;
     while (S.acc >= DT) { stepBoth(); S.acc -= DT; n++; if (performance.now() > tEnd) { if (S.acc > DT * 3) { S.acc = DT; S.lagUntil = now + 1500; } break; } }
   }
-  if (S.base) {
+  // while seeking / running to a milestone, redraw twice a second so the CPU goes to stepping
+  if (S.base && !(S.busy && now - (S.busyDraw ?? 0) < 500)) {
+    S.busyDraw = now;
     const alpha = Math.min(1, S.acc / DT), rt = now / 1000;
     for (const [k, R, el] of views) { if (el.offsetParent === null) continue; const w = S[k]; if (S.follow) follow(R, w); R.selected = S.sel?.world === k || S.view !== 'split' ? S.sel : S.sel; R.draw(w, S.playing ? alpha : 1, rt); }
     hud(); scrub();
@@ -234,7 +245,7 @@ function pLog() {
 function updPlay() { $('#btnPlay').textContent = S.playing ? '⏸' : '▶'; }
 $('#btnPlay').onclick = () => { S.playing = !S.playing; updPlay(); };
 $('#btnStep').onclick = () => { if (S.busy) return; for (let i = 0; i < 1 / DT; i++) stepBoth(); renderPanels(true); };
-$('#btnNext').onclick = nextEvent;
+$('#btnNext').onclick = nextEvent; $('#loadingStop').onclick = () => { S.cancel = true; };
 $('#btnRestart').onclick = () => { S.seed = +$('#seed').value || 42; build(); };
 $('#speeds').innerHTML = SPEEDS.map(s => `<button data-s="${s}" class="${s === S.speed ? 'on' : ''}">${s}×</button>`).join('');
 $$('#speeds button').forEach(b => b.onclick = () => { S.speed = +b.dataset.s; $$('#speeds button').forEach(x => x.classList.toggle('on', x === b)); });
@@ -253,7 +264,7 @@ for (const [k, R, el] of views) {
   void el;
 }
 addEventListener('resize', () => views.forEach(([, R]) => R.resize()));
-addEventListener('keydown', e => { if (e.target.matches('input,select,textarea')) return; if (e.code === 'Space') { e.preventDefault(); $('#btnPlay').click(); } else if (e.key === 'n') nextEvent(); else if (e.key === 'f') $('#btnFollow').click(); else if (/^[1-8]$/.test(e.key)) $$('#speeds button')[+e.key - 1]?.click(); });
+addEventListener('keydown', e => { if (e.target.matches('input,select,textarea')) return; if (e.code === 'Space') { e.preventDefault(); $('#btnPlay').click(); } else if (e.key === 'n') nextEvent(); else if (e.key === 'Escape') S.cancel = true; else if (e.key === 'f') $('#btnFollow').click(); else if (/^[1-8]$/.test(e.key)) $$('#speeds button')[+e.key - 1]?.click(); });
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, 3500); }
 
 // scenario selector
