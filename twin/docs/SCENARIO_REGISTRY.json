@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03",
+ "generated": "2026-12-04",
  "note": "Synthetic scenarios on representative networks; none reproduces a real incident.",
  "environments": {
   "urban": {
@@ -144,9 +144,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "jaipur-peak-accident",
    "family": "A",
    "title": "Jaipur evening peak — arterial road crash",
@@ -170,9 +167,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "arterial-two-lanes",
    "family": "A",
    "title": "Arterial crash blocking two lanes",
@@ -193,9 +187,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "median-side",
    "family": "A",
    "title": "Median-side crash, U-turn needed",
@@ -217,9 +208,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "junction-gridlock",
    "family": "A",
    "title": "Severe peak with junction spill-back",
@@ -239,9 +227,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "construction-zone",
    "family": "A",
    "title": "Crash near a construction zone",
@@ -268,9 +253,6 @@
    "path": "cardiac",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "stemi-cross-road",
    "family": "A",
    "title": "Suspected heart attack — needs cath lab",
@@ -287,9 +269,6 @@
    "path": "arrest",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "gully-cardiac",
    "family": "B",
    "title": "Cardiac arrest deep in a narrow lane",
@@ -310,9 +289,6 @@
    "path": "stroke",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "gully-stroke",
    "family": "B",
    "title": "Stroke in a colony lane",
@@ -332,9 +308,6 @@
    "path": "unconscious",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "market-lane",
    "family": "B",
    "title": "Collapse inside a crowded market lane",
@@ -355,9 +328,6 @@
    "path": "cardiac",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "tower-lift",
    "family": "C",
    "title": "High-rise, 11th floor, lift working",
@@ -380,9 +350,6 @@
    "path": "resp",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "tower-nolift",
    "family": "C",
    "title": "High-rise, lift out of service",
@@ -406,9 +373,6 @@
    "path": "seizure",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "wrong-entrance",
    "family": "C",
    "title": "Gated complex — wrong entrance",
@@ -432,9 +396,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "highway-remote",
    "family": "D",
    "title": "Highway crash far from town",
@@ -456,9 +417,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "highway-wrongside",
    "family": "D",
    "title": "Highway crash on the opposite carriageway",
@@ -479,9 +437,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "highway-near-town",
    "family": "D",
    "title": "Highway crash near town junction",
@@ -501,9 +456,6 @@
    "path": "maternal",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "semi-railgate",
    "family": "E",
    "title": "Rail level-crossing closed on route",
@@ -524,9 +476,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "semi-market",
    "family": "E",
    "title": "Weekly market day crash",
@@ -546,9 +495,6 @@
    "path": "snake",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "rural-snake",
    "family": "F",
    "title": "Snake bite in a village at night",
@@ -569,9 +515,6 @@
    "path": "maternal",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "hill-maternal",
    "family": "F",
    "title": "Hill settlement — obstetric emergency",
@@ -591,9 +534,6 @@
    "path": "transfer",
    "sev": "critical",
    "tOcc": 5,
-   "start": {
-    "compressPre": 1
-   },
    "id": "referral-transfer",
    "family": "G",
    "title": "Inter-facility transfer for PCI",
@@ -614,9 +554,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "ed-crowded",
    "family": "G",
    "title": "Crowded emergency department",
@@ -637,9 +574,6 @@
    "path": "unconscious",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "locVague": 1
-   },
    "id": "location-vague",
    "family": "H",
    "title": "Caller cannot describe the location",
@@ -647,6 +581,9 @@
    "site": "colony",
    "access": {
     "kind": "road"
+   },
+   "start": {
+    "locVague": 1
    }
   },
   {
@@ -659,9 +596,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "duplicate-calls",
    "family": "H",
    "title": "Many duplicate calls clog the line",
@@ -683,9 +617,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "fleet-stress",
    "family": "I",
    "title": "Fleet stretched — nearest unit busy",
@@ -707,9 +638,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "breakdown",
    "family": "I",
    "title": "Assigned ambulance breaks down",
@@ -730,9 +658,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "monsoon-night",
    "family": "J",
    "title": "Monsoon night crash",
@@ -752,9 +677,6 @@
    "path": "trauma",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "fog-highway",
    "family": "J",
    "title": "Dense fog on the highway",
@@ -774,9 +696,6 @@
    "path": "heat",
    "sev": "critical",
    "tOcc": 10,
-   "start": {
-    "compressPre": 1
-   },
    "id": "heatwave",
    "family": "J",
    "title": "Heatstroke on a heatwave afternoon",

@@ -3,7 +3,7 @@
 import { P } from './params.mjs';
 import { quantile, u, clamp, exp } from './rng.mjs';
 import { getNet, route, linkPos, walkPath, polyLen, alongPoly } from './network.mjs';
-import { makeVehicle, speedFactor, log, addObstacle, CLS } from './traffic.mjs';
+import { makeVehicle, speedFactor, log, addObstacle, CLS, pullAside } from './traffic.mjs';
 
 export const MILESTONES = [
   ['occur', 'Emergency occurrence'], ['detect', 'Detection'], ['recog', 'Recognition'], ['request', 'Request for assistance'], ['callinit', 'Call initiation'],
@@ -37,7 +37,8 @@ export const PATHWAYS = {
   poison: { label: 'Poisoning', need: 'icu', als: 1 }, snake: { label: 'Snake bite', need: 'asv', als: 0 }, allergy: { label: 'Severe allergic reaction', need: 'ed', als: 1 }, heat: { label: 'Heatstroke', need: 'icu', als: 0 },
   maternal: { label: 'Obstetric emergency', need: 'obs', als: 0 }, neonatal: { label: 'Neonatal emergency', need: 'nicu', als: 1 }, transfer: { label: 'Inter-facility transfer', need: 'pci', als: 1 },
 };
-const UNIT_CLS = { ALS: 'ambulance', BLS: 'ambBLS', bike: 'bikeResponder', feeder: 'bikeResponder', fire: 'fire', police: 'police' };
+const UNIT_CLS = { ALS: 'ambulance', BLS: 'ambBLS', bike: 'bikeResponder', feeder: 'feederVeh', fire: 'fire', police: 'police' };
+export const unitClass = type => UNIT_CLS[type];
 
 const D = (w, m, key, dist) => quantile(dist, u(w.seed, 'm', m.id, key));
 const X = (w, m, key, dist) => quantile(dist, u(w.seed, 'x', m.id, key)); // intervention effect draws
@@ -102,20 +103,22 @@ export function costFns(w, net, live) {
 }
 
 // ───────────────────────── dispatch ─────────────────────────
+// where a unit is now: its home, or (while repositioning) its vehicle's live position
+function unitPos(w, x) { if (x.state === 'repositioning') { const v = vehOf(w, x.veh); if (v) return v.jn ? { link: v.jn.to, s: 0 } : { link: v.link, s: v.s }; } return x.home; }
 function chooseUnit(w, net, m, types) {
-  const free = w.ops.units.filter(x => x.state === 'available' && !x.broken && types.includes(x.type));
+  const free = w.ops.units.filter(x => (x.state === 'available' || x.state === 'repositioning') && !x.broken && types.includes(x.type));
   if (!free.length) return null;
   const target = m.pos, txy = xyOf(net, target);
   const needALS = PATHWAYS[m.path].als;
   let pool = free;
   if (on(w, 'D')) {
     const cost = costFns(w, net, true);
-    for (const x of free) { const r = route(net, x.home.link, x.home.s, target.link, target.s, cost); x._eta = r ? r.cost : 1e9; }
+    for (const x of free) { const p = unitPos(w, x); const r = route(net, p.link, p.s, target.link, target.s, cost); x._eta = r ? r.cost : 1e9; }
     if (on(w, 'C') && needALS) { const als = free.filter(x => x.type === 'ALS'), best = Math.min(...free.map(x => x._eta)); const a = als.sort((p, q) => p._eta - q._eta)[0]; if (a && a._eta - best < 480) { decide(w, m, `Capability matching: ALS unit ${a.id} chosen (ETA penalty ${Math.round(a._eta - best)} s)`, 'C'); return a; } }
     pool.sort((p, q) => p._eta - q._eta);
     return pool[0];
   }
-  for (const x of free) { const p = xyOf(net, x.home); x._d = Math.hypot(p[0] - txy[0], p[1] - txy[1]); }
+  for (const x of free) { const p = xyOf(net, unitPos(w, x)); x._d = Math.hypot(p[0] - txy[0], p[1] - txy[1]); }
   if (on(w, 'C') && needALS) { const als = free.filter(x => x.type === 'ALS').sort((p, q) => p._d - q._d)[0]; if (als) { decide(w, m, `Capability matching: ALS unit ${als.id} chosen`, 'C'); return als; } }
   pool.sort((p, q) => p._d - q._d);
   return pool[0];
@@ -126,11 +129,22 @@ function planRoute(w, net, veh, to, live) {
 }
 function launch(w, net, m, unit, target, opts = {}) {
   const cls = UNIT_CLS[unit.type];
+  const live = on(w, 'E') || (w.cfg.baselineLiveNav && !opts.noLive);
+  let veh = unit.state === 'repositioning' || unit.state === 'assigned' && unit.repos ? vehOf(w, unit.veh) : null;
+  if (veh) { // dispatched while repositioning: the same vehicle turns on its siren where it is
+    veh.siren = 1; veh.mission = m.id; veh.mv = veh.jn ? veh.mv : null;
+    const from = veh.jn ? { link: veh.jn.to, s: 0 } : { link: veh.link, s: veh.s };
+    const r = route(net, from.link, from.s, target.link, target.s, costFns(w, net, live), { forbid: l => (veh.W > 1.9 && net.links[l].kind === 'gully' && on(w, 'F')) });
+    veh.route = r ? (veh.jn ? [veh.link, ...r.links] : r.links) : [veh.link]; veh.ri = 0; veh.dest = r ? { link: target.link, s: target.s } : null;
+    if (unit.repos) { unit.repos.t1 = w.t; unit.repos.interrupted = true; unit.repos = null; }
+    decide(w, m, `${unit.id} dispatched while repositioning (from its current position)`, 'N');
+    veh.target = target; veh.rerouteT = w.t + 45; veh.plannedCost = r?.cost; unit.veh = veh.id;
+    return veh;
+  }
   const L = net.links[unit.home.link];
   const lat = L.width - P('T.dims')[cls][1] / 2 - .3;
-  const veh = makeVehicle(w, cls, unit.home.link, unit.home.s, lat, { v: 0, siren: 1, mission: m.id, keep: 1, unit: unit.id }, 'unit:' + unit.id + ':' + m.id);
+  veh = makeVehicle(w, cls, unit.home.link, unit.home.s, lat, { v: 0, siren: 1, mission: m.id, keep: 1, unit: unit.id }, 'unit:' + unit.id + ':' + m.id);
   veh.route = [veh.link]; veh.ri = 0;
-  const live = on(w, 'E') || (w.cfg.baselineLiveNav && !opts.noLive);
   const r = planRoute(w, net, veh, target, live);
   if (r) { veh.route = r.links; veh.dest = { link: target.link, s: target.s }; }
   veh.target = target; veh.rerouteT = w.t + 45; veh.plannedCost = r?.cost;
@@ -193,9 +207,10 @@ function estTravel(w, net, from, h) {
   if (h.offmap) { const L = net.links[h.offmap.exit]; const r = route(net, from.link, from.s, L.id, L.len - 1, costFns(w, net, false)); return (r?.cost ?? 600) + h.offmap.km * 1000 / quantile(P('E.offmap.speed')[h.offmap.speed], .5); }
   const r = route(net, from.link, from.s, h.place.link, h.place.s, costFns(w, net, false)); return r?.cost ?? 1e9;
 }
-function pickHospital(w, net, m, from) {
+function pickHospital(w, net, m, from, exclude = []) {
   const need = PATHWAYS[m.path].need;
-  const all = net.hospitals.filter(h => h.caps.ed);
+  const all = net.hospitals.filter(h => h.caps.ed && !exclude.includes(h.id));
+  if (!all.length) return null;
   for (const h of all) h._eta = estTravel(w, net, from, h);
   const nearest = [...all].sort((a, b) => a._eta - b._eta)[0];
   const capable = all.filter(h => hospitalCaps(h, need)).sort((a, b) => a._eta - b._eta);
@@ -210,8 +225,34 @@ function pickHospital(w, net, m, from) {
 }
 
 // ───────────────────────── main step ─────────────────────────
+// ───────────────────────── fleet repositioning (pre-event policy N) ─────────────────────────
+export function startReposition(w, unit, target, why) {
+  const net = getNet(w.env), cls = UNIT_CLS[unit.type], L = net.links[unit.home.link];
+  const veh = makeVehicle(w, cls, unit.home.link, unit.home.s, L.width - P('T.dims')[cls][1] / 2 - .3, { v: 0, siren: 0, keep: 1, unit: unit.id }, 'unit:' + unit.id + ':repos');
+  const r = route(net, veh.link, veh.s, target.link, target.s, costFns(w, net, true));
+  if (!r) { veh.gone = 1; veh.keep = 0; return null; }
+  veh.route = r.links; veh.ri = 0; veh.dest = { ...target };
+  unit.state = 'repositioning'; unit.veh = veh.id;
+  unit.repos = { unit: unit.id, t0: w.t, from: { ...unit.home }, target: { ...target }, why, km: 0, t1: null };
+  (w.ops.repos ??= []).push(unit.repos);
+  w.ops.decisions.push({ t: w.t, text: `Fleet positioning (pre-event, ${why}): ${unit.id} leaves its station for a staging point — non-emergency drive, still dispatchable`, iv: 'N' });
+  return veh;
+}
+function repositionStep(w, net) {
+  for (const x of w.ops.units) {
+    if (x.state !== 'repositioning') continue;
+    const v = vehOf(w, x.veh); if (!v) { x.state = 'available'; continue; }
+    if (x.repos) x.repos.km += v.v * w.dt / 1000;
+    if (arrived(w, v) || (!v.jn && v.v < .2 && v.dest && v.link === v.dest.link && Math.abs(v.dest.s - v.s) < 10)) {
+      x.home = { link: v.link, s: v.s }; x.state = 'available'; v.gone = 1; v.keep = 0; x.veh = null;
+      if (x.repos) { x.repos.t1 = w.t; w.ops.decisions.push({ t: w.t, text: `${x.id} reached its staging point after ${Math.round((w.t - x.repos.t0) / 60)} min (${x.repos.km.toFixed(1)} km)`, iv: 'N' }); x.repos = null; }
+    }
+  }
+}
+
 export function stepOps(w) {
   const net = getNet(w.env);
+  repositionStep(w, net);
   hospitalStep(w, net);
   releaseDups(w);
   transferTick(w);
@@ -223,17 +264,17 @@ export function stepOps(w) {
     if (!inc.on) continue;
     for (const v of w.veh) { if (v.emerg || v.jn) { v.slowZone = 0; continue; } const L = net.links[v.link]; const near = (v.link === inc.link || v.link === net.links[inc.link].twin) && Math.abs((v.link === inc.link ? v.s : L.len - v.s) - inc.s) < 45; v.slowZone = near ? v.v0 * P('T.rubberneck').value * speedFactor(w, L) : 0; }
   }
-  // exceptional recovery: civilians facing an emergency vehicle head-on in a narrow lane withdraw into side space
-  for (const v of w.veh) if (!v.emerg && v.leadKind === 'oncoming' && v.v < .2) { v.stuckT = (v.stuckT ?? 0) + w.dt; const o = vehOf(w, v.lead); if (v.stuckT > (o?.emerg ? 6 : 25)) { v.gone = 1; v.teleported = 1; w.stats.recovery++; w.stats.recoveryEvents.push({ t: w.t, text: `${CLS[v.cls].label} #${v.id} withdrew into side space (head-on in narrow lane)` }); } } else if (!v.emerg) v.stuckT = 0;
-  // a stopped emergency vehicle blocked >20 s by a stationary civilian on a narrow/undivided road or inside a junction box:
-  // the civilian squeezes onto the shoulder / a driveway (observed informal behaviour; ASSUMED threshold). Logged, never silent.
+  // head-on standoff in a narrow two-way lane: after a short wait the civilian pulls into roadside space (if any).
+  // Vehicles are never deleted; if no space exists the standoff persists and deadlock detection reports it.
+  for (const v of w.veh) if (!v.emerg && !v.aside && v.leadKind === 'oncoming' && v.v < .2) { v.stuckT = (v.stuckT ?? 0) + w.dt; const o = vehOf(w, v.lead); if (v.stuckT > (o?.emerg ? 6 : 25)) { v.stuckT = 0; if (!pullAside(w, net, v, o?.emerg ? 'head-on with emergency vehicle in narrow lane' : 'head-on standoff in narrow lane', o?.emerg ? 30 : 15) && o && !o.emerg) pullAside(w, net, o, 'head-on standoff in narrow lane', 15); } } else if (!v.emerg) v.stuckT = 0;
+  // an emergency vehicle stopped >20 s behind a stationary civilian on an undivided road: the civilian pulls aside if
+  // there is roadside space (ASSUMED threshold). Inside junctions or on divided carriageways nothing happens.
   for (const a of w.veh) {
     if (!a.siren || a.v > .3 || a.leadKind !== 'veh') { a.blockT = 0; continue; }
-    const L = net.links[a.link]; if (!a.jn && L.divided) continue;
+    const L = net.links[a.link]; if (a.jn || L.divided) continue;
     a.blockT = (a.blockT ?? 0) + w.dt; if (a.blockT < 20) continue;
     const c = vehOf(w, a.lead); if (!c || c.emerg || c.v > .3) continue;
-    c.gone = 1; c.teleported = 1; a.blockT = 0; w.stats.recovery++;
-    w.stats.recoveryEvents.push({ t: w.t, text: `${CLS[c.cls].label} #${c.id} squeezed aside for ${CLS[a.cls].label} #${a.id} (narrow road)` });
+    a.blockT = 0; pullAside(w, net, c, `to let ${CLS[a.cls].label} #${a.id} pass`, 30);
   }
 }
 function callCentre(w, net) {
@@ -274,8 +315,14 @@ function hospitalStep(w, net) {
   }
 }
 
+// scheduled completions: an event is recorded only once simulated time has reached it (no future timestamps)
+// Stored as plain data [t, finishKey, beginKey] (not closures) so worlds stay structuredClone-able for snapshots.
+function later(m, t, fin, beg) { (m.pend ??= []).push([t, fin, beg]); }
+function runPending(w, m) { if (!m.pend?.length) return; const due = m.pend.filter(p => p[0] <= w.t + 1e-9); if (!due.length) return; m.pend = m.pend.filter(p => p[0] > w.t + 1e-9); due.sort((a, b) => a[0] - b[0]); for (const [t, fin, beg] of due) { if (fin) finish(w, m, fin, t, { quiet: 1 }); if (beg) begin(w, m, beg, t); } }
 function missionStep(w, net, m) {
   const o = w.ops;
+  runPending(w, m);
+  hackStep(w, net, m);
   switch (m.phase) {
     case 'pre': {
       if (m.transfer) { if (w.t >= m.tOcc) startTransfer(w, net, m); return; }
@@ -283,10 +330,13 @@ function missionStep(w, net, m) {
       instant(w, m, 'occur');
       if (m.crash) { const ob = addObstacle(w, { ...m.crash, kind: 'crash' }); m.crashObs = ob.id; o.incidents.push({ on: true, link: m.crash.link, s: (m.crash.s0 + m.crash.s1) / 2, m: m.id }); }
       const R = m.path === 'trauma' ? D(w, m, 'recog', { type: 'lognormal', median: P('E.recognition').trauma, sigma: .6, min: 20 }) : D(w, m, 'recog', { type: 'lognormal', median: P('E.recognition')[m.path] ?? 600, sigma: .6, min: 30 });
-      m.tCall = w.t + R * (m.start?.compressPre ? .05 : 1); m.recogModelled = R; // compressPre: animation shortcut; the modelled recognition time is kept for reporting
-      begin(w, m, 'detect', w.t); finish(w, m, 'detect', w.t + Math.min(R * .2, 30), { quiet: 1 });
-      begin(w, m, 'recog', m.ms.detect.t1); finish(w, m, 'recog', m.tCall - Math.min(20, R * .1), { quiet: 1 });
-      begin(w, m, 'request', m.ms.recog.t1); finish(w, m, 'request', m.tCall, { quiet: 1 });
+      // full modelled recognition interval (no animation compression); traffic, hospitals and fleet keep evolving meanwhile
+      m.tCall = w.t + R; m.recogModelled = R;
+      const tDet = w.t + Math.min(R * .2, 30), tRec = m.tCall - Math.min(20, R * .1);
+      begin(w, m, 'detect', w.t);
+      later(m, tDet, 'detect', 'recog');
+      later(m, tRec, 'recog', 'request');
+      later(m, m.tCall, 'request');
       m.phase = 'precall';
       return;
     }
@@ -487,6 +537,7 @@ export { crewPos };
 
 function sceneStep(w, net, m) {
   supportStep(w, net, m);
+  if (m.selParEnd && w.t >= m.selParEnd && !m.hosp) { const a = vehOf(w, m.veh); m.hosp = pickHospital(w, net, m, { link: a.link, s: a.s }).id; finish(w, m, 'hospsel', m.selParEnd, { agent: 'crew', note: 'Selected in parallel with on-scene care' }); notify(w, net, m, 'EmergX advance notification'); }
   const amb = vehOf(w, m.veh);
   if (m.crew) m.crew.d = Math.max(0, Math.min(m.crew.len, m.crew.d + m.crew.speed * w.dt * (m.crew.dir ?? 1) * (m.crewPause ? 0 : 1)));
   const A = m.access, crowd = A.market ? .7 : 1;
@@ -525,8 +576,9 @@ function sceneStep(w, net, m) {
     case 'assess': {
       if (w.t < m.assessEnd) return;
       finish(w, m, 'assess'); delay(w, m, 'Necessary clinical assessment', m.ms.assess.t0, w.t, 'Primary survey and history — necessary clinical activity', { ms: 'assess' });
-      if (on(w, 'J')) notify(w, net, m, 'EmergX advance notification during assessment');
-      if (on(w, 'I')) { m.hosp = pickHospital(w, net, m, { link: veh().link, s: veh().s }).id; instant(w, m, 'hospsel', { note: 'Selected in parallel with assessment', agent: 'EmergX' }); }
+      if (on(w, 'I')) { m.hosp = pickHospital(w, net, m, { link: veh().link, s: veh().s }).id; instant(w, m, 'hospsel', { note: 'Selected by capability & readiness matching', agent: 'EmergX' }); }
+      else if (on(w, 'J')) { begin(w, m, 'hospsel', w.t, { note: 'Crew selects destination in parallel with stabilisation' }); m.selParEnd = w.t + D(w, m, 'hospsel', P('E.hosp.select')); }
+      if (on(w, 'J') && m.hosp) notify(w, net, m, 'EmergX advance notification');
       begin(w, m, 'stabilize'); m.stabEnd = w.t + D(w, m, 'stab', { type: 'lognormal', median: P('E.stabilize')[m.path], sigma: .4 }) * (PATHWAYS[m.path].als && w.ops.units.find(x => x.id === m.unit).type !== 'ALS' ? 1.25 : 1);
       if (m.rescue && !m.rescueKnown) { m.rescueKnown = w.t; dispatchSupport(w, net, m, 'fire'); decide(w, m, 'Entrapment recognised on scene → rescue unit requested now', ''); }
       m.sc = 'stabilize'; return;
@@ -565,14 +617,21 @@ function sceneStep(w, net, m) {
     case 'load': {
       if (w.t < m.loadEnd) return;
       finish(w, m, 'load'); m.crew = null;
+      if (!m.hosp && m.selParEnd) { m.sc = 'selwait'; m.selWait0 = w.t; return; }
       if (!m.hosp) { begin(w, m, 'hospsel'); m.selEnd = w.t + D(w, m, 'hospsel', P('E.hosp.select')); m.sc = 'select'; return; }
+      return departHospital(w, net, m);
+    }
+    case 'selwait': {
+      if (!m.hosp) return;
+      delay(w, m, 'Hospital selection', m.selWait0, w.t, 'Loaded patient waiting for the destination decision', { ms: 'hospsel' });
       return departHospital(w, net, m);
     }
     case 'select': {
       if (w.t < m.selEnd) return;
       m.hosp = pickHospital(w, net, m, { link: veh().link, s: veh().s }).id;
       finish(w, m, 'hospsel', w.t, { agent: 'crew' }); delay(w, m, 'Hospital selection', m.ms.hospsel.t0, w.t, 'Crew identifies a receiving hospital by phone after loading', { ms: 'hospsel' });
-      if (!on(w, 'J') && u(w.seed, 'm', m.id, 'prenote') < P('E.prenotify.base').value) notify(w, net, m, 'Crew phoned ahead (existing practice)');
+      if (on(w, 'J')) notify(w, net, m, 'EmergX advance notification');
+      else if (u(w.seed, 'm', m.id, 'prenote') < P('E.prenotify.base').value) notify(w, net, m, 'Crew phoned ahead (existing practice)');
       return departHospital(w, net, m);
     }
   }
@@ -585,12 +644,44 @@ function reachPatient(w, net, m) {
   if (m.ms.walkIn) finish(w, m, 'walkIn', w.t, { quiet: 1 });
   m.sc = 'assess';
 }
+// Notification workflow: (1) a receiving facility must already be selected; (2) the message goes to that facility;
+// (3) communication delay; (4) acknowledgement at its actual event time — accept, reject (facility saturated) or no
+// response (timeout); (5) on rejection a new destination is selected and notified. Only an acceptance by the facility
+// the ambulance actually reaches counts as pre-notification.
 function notify(w, net, m, how) {
-  if (m.notified) return; m.notified = w.t;
-  const H = m.hosp ? w.ops.hosp[m.hosp] : null;
-  instant(w, m, 'notify', { note: how }); begin(w, m, 'hack'); finish(w, m, 'hack', w.t + 30 + 60 * u(w.seed, 'm', m.id, 'hack'), { quiet: 1 });
-  if (H) H.notified.push(m.id);
+  if (!m.hosp || m.notifyPending) return false;
+  const k = (m.notifyN = (m.notifyN ?? 0) + 1);
+  m.notifyPending = { hosp: m.hosp, t0: w.t, how, at: w.t + D(w, m, 'hackd' + k, P('E.hack.delay')) };
+  instant(w, m, 'notify', { note: `${how} → ${hospById(net, m.hosp).name}`, hosp: m.hosp });
+  begin(w, m, 'hack', w.t, { hosp: m.hosp });
+  return true;
 }
+function hackStep(w, net, m) {
+  const p = m.notifyPending; if (!p || w.t < p.at) return;
+  m.notifyPending = null;
+  const H = w.ops.hosp[p.hosp], HS = hospById(net, p.hosp), k = m.notifyN;
+  if (p.at - p.t0 > P('E.hack.timeout').value) { finish(w, m, 'hack', p.at, { note: `No response from ${HS.name} (timeout)`, hosp: p.hosp, result: 'timeout' }); return; }
+  const saturated = H.queue.length + H.busy.length >= H.bays + 1;
+  const pRej = saturated ? P('E.hack.reject').busy : P('E.hack.reject').base;
+  if (u(w.seed, 'm', m.id, 'hrej' + k) < pRej && m.phase !== 'hospital' && m.phase !== 'turnaround') {
+    finish(w, m, 'hack', p.at, { note: `${HS.name} declined (ED saturated)`, hosp: p.hosp, result: 'rejected' });
+    (m.rejected ??= []).push(p.hosp);
+    const from = vehOf(w, m.veh) ?? m.pos;
+    const alt = pickHospital(w, net, m, { link: from.link, s: from.s }, m.rejected);
+    if (alt && alt.id !== m.hosp) { m.hosp = alt.id; decide(w, m, `Destination changed to ${alt.name} after decline`, on(w, 'I') ? 'I' : ''); if (m.phase === 'toHosp') divert(w, net, m); notify(w, net, m, 'Re-notification after decline'); }
+    return;
+  }
+  finish(w, m, 'hack', p.at, { note: `${HS.name} accepted`, hosp: p.hosp, result: 'accepted' });
+  m.hackOk = { hosp: p.hosp, t: p.at }; H.notified.push(m.id);
+}
+function divert(w, net, m) {
+  const veh = vehOf(w, m.veh), H = hospById(net, m.hosp); if (!veh) return;
+  const target = H.offmap ? { link: H.offmap.exit, s: net.links[H.offmap.exit].len - 2 } : H.place;
+  veh.route = [veh.link]; veh.ri = 0; veh.mv = null;
+  const r = planRoute(w, net, veh, target, on(w, 'E') || w.cfg.baselineLiveNav);
+  if (r) { veh.route = r.links; veh.dest = H.offmap ? { link: target.link, s: target.s + 10 } : { ...target }; veh.target = target; }
+}
+const preNotified = m => !!m.hackOk && m.hackOk.hosp === m.hosp;
 function departHospital(w, net, m) {
   const veh = vehOf(w, m.veh), H = hospById(net, m.hosp);
   if (m.reverseOut) { decide(w, m, `Ambulance reverses out of the lane (${Math.round(m.reverseOut)} s)`, ''); delay(w, m, 'Access limitation', w.t, w.t + m.reverseOut, 'Reversing out of narrow lane', { ms: 'departh' }); veh.stopUntil = w.t + m.reverseOut; m.reverseOut = 0; }
@@ -621,7 +712,7 @@ function hospitalPhase(w, net, m) {
     case 'unload': {
       if (w.t < m.unloadEnd) return;
       finish(w, m, 'unload'); m.qT0 = w.t;
-      const notified = !!m.notified;
+      const notified = preNotified(m); // acknowledged by THIS facility before arrival
       const f = (notified ? X(w, m, 'J', P('X.J.handover')) : 1) * (on(w, 'L') ? X(w, m, 'L', P('X.L.handover')) : 1);
       const dur = D(w, m, 'handover', P('E.handover')) * f;
       H.queue.push({ mid: m.id, dur });
@@ -634,7 +725,7 @@ function hospitalPhase(w, net, m) {
     }
     case 'ho': {
       if (w.t < m.hoEnd) return;
-      finish(w, m, 'hoend', w.t); m.ms.hoend.t0 = m.hoStart; delay(w, m, 'Handover', m.hoStart, w.t, m.notified ? 'Handover to a pre-alerted team' : 'Verbal handover to ED team without prior notice', { ms: 'hoend' });
+      finish(w, m, 'hoend', w.t); m.ms.hoend.t0 = m.hoStart; delay(w, m, 'Handover', m.hoStart, w.t, preNotified(m) ? 'Handover to a pre-alerted team' : 'Verbal handover to ED team without prior notice', { ms: 'hoend' });
       H.served++;
       // ambulance turnaround runs in parallel with in-hospital care
       const veh = vehOf(w, m.veh); if (veh) { veh.gone = 1; veh.keep = 0; }
@@ -648,7 +739,7 @@ function hospitalPhase(w, net, m) {
     case 'tri': {
       if (w.t < m.triEnd) return;
       finish(w, m, 'htriage'); begin(w, m, 'dx');
-      const pre = m.notified ? X(w, m, 'dxp', P('E.dx.prenotified')) : 1;
+      const pre = preNotified(m) ? X(w, m, 'dxp', P('E.dx.prenotified')) : 1;
       m.dxEnd = w.t + D(w, m, 'dx', { type: 'lognormal', median: P('E.dx')[m.path], sigma: .45 }) * pre; m.hp = 'dx'; return;
     }
     case 'dx': {
@@ -698,7 +789,7 @@ function feederStep(w, net, m) {
   if (fr.arrived && !m.feederLoaded) {
     if (!m.ms.contact) { instant(w, m, 'contact', { agent: fr.unit, note: 'Feeder crew' }); begin(w, m, 'assess'); m.fAssess = w.t + D(w, m, 'assess', { type: 'lognormal', median: P('E.assess')[m.path] * .6, sigma: .4 }); }
     if (w.t < m.fAssess) return;
-    if (!m.ms.assess.t1) { finish(w, m, 'assess'); begin(w, m, 'load'); m.fLoad = w.t + 120; }
+    if (!m.ms.assess.t1) { finish(w, m, 'assess'); begin(w, m, 'load'); m.fLoad = w.t + D(w, m, 'fload', P('E.feeder.load')); }
     if (w.t < m.fLoad) return;
     finish(w, m, 'load', w.t, { note: 'Patient on feeder vehicle' });
     m.feederLoaded = 1; fv.stopUntil = 0; fv.siren = 1; fv.route = [fv.link]; fv.ri = 0; fv.mv = null;
@@ -713,8 +804,7 @@ function feederStep(w, net, m) {
   if (m.xferEnd && w.t >= m.xferEnd && !m.ms.tovehicle.t1) {
     finish(w, m, 'tovehicle'); instant(w, m, 'stabilize', { note: 'In ambulance' });
     m.phase = 'scene'; m.sc = 'select'; m.selEnd = w.t + (on(w, 'I') ? 0 : D(w, m, 'hospsel', P('E.hosp.select'))); begin(w, m, 'hospsel');
-    if (on(w, 'J')) notify(w, net, m, 'EmergX advance notification');
-    if (on(w, 'I')) { m.hosp = pickHospital(w, net, m, m.access.mouth).id; }
+    if (on(w, 'I')) { m.hosp = pickHospital(w, net, m, m.access.mouth).id; m.selEnd = w.t; }
     if (fv) { fv.gone = 1; fv.keep = 0; const un = w.ops.units.find(x => x.id === fr.unit); un.state = 'available'; un.busy += w.t - un.since; }
   }
 }
@@ -755,11 +845,41 @@ export function missionMetrics(m) {
   const t = k => m.ms[k]?.t1 ?? m.ms[k]?.t0;
   const c = m.ms.callinit?.t0 ?? m.ms.occur?.t0;
   const rel = k => (t(k) != null && c != null ? t(k) - c : null);
-  return { assign: rel('assign'), arrive: rel('arrive'), contact: rel('contact'), load: rel('load'), arriveh: rel('arriveh'), handover: rel('hoend'), treat: m.ms.treat ? m.ms.treat.t0 - (m.ms.occur?.t0 ?? 0) : null, occurToHosp: t('arriveh') != null ? t('arriveh') - m.ms.occur.t0 : null };
+  // three clocks: from the call (dispatch performance), from onset (patient experience; for transfers this includes the
+  // referral-acceptance wait), and from hospital arrival (handover / treatment)
+  const on0 = m.ms.occur?.t0, fromOnset = k => (t(k) != null && on0 != null ? t(k) - on0 : null);
+  const h0 = t('arriveh'), fromHosp = k => (t(k) != null && h0 != null ? t(k) - h0 : null);
+  return { assign: rel('assign'), arrive: rel('arrive'), contact: rel('contact'), load: rel('load'), arriveh: rel('arriveh'), handover: rel('hoend'), treat: m.ms.treat ? m.ms.treat.t0 - (m.ms.occur?.t0 ?? 0) : null, occurToHosp: t('arriveh') != null ? t('arriveh') - m.ms.occur.t0 : null,
+    onsetToCall: fromOnset('callinit'), onsetToArrive: fromOnset('arrive'), onsetToHosp: fromOnset('arriveh'), hospToHandover: fromHosp('hoend'), hospToTreat: fromHosp('treat') };
 }
+// Event-timestamp validation (used by tests, the regression suite and the Inspector). Returns a list of violations.
+export function validateMission(m, now) {
+  const errs = [], T = k => m.ms[k]?.t1 ?? m.ms[k]?.t0, eps = 1e-6;
+  for (const [k, r] of Object.entries(m.ms)) {
+    if (r.t1 != null && r.t1 < r.t0 - eps) errs.push(`${k}: ends (${r.t1.toFixed(1)}) before it starts (${r.t0.toFixed(1)})`);
+    if (r.t0 > now + eps) errs.push(`${k}: start time in the future`);
+    if (r.t1 != null && r.t1 > now + eps) errs.push(`${k}: completed in the future`);
+  }
+  const order = [['occur', 'callinit'], ['callinit', 'assign'], ['assign', 'depart'], ['depart', 'arrive'], ['load', 'departh'], ['departh', 'arriveh'], ['arriveh', 'hostart'], ['hostart', 'hoend'], ['hoend', 'avail'], ['arriveh', 'treat'], ['notify', 'hack']];
+  for (const [a, b] of order) if (T(a) != null && T(b) != null && T(b) < T(a) - eps) errs.push(`${b} precedes ${a}`);
+  if (m.ms.notify && !m.ms.notify.hosp) errs.push('notification sent without a selected receiving hospital');
+  if (m.ms.contact && m.ms.arrive && T('contact') < T('arrive') - eps && !m.firstResponder) errs.push('patient contact before any unit arrived');
+  if (m.ms.departh && !m.ms.load?.t1 && !m.ms.tovehicle?.t1) errs.push('transport began before loading');
+  return errs;
+}
+// Interval-based delay accounting: overlapping delay intervals are not double-counted. Each elementary time slice is
+// attributed to ONE active cause (necessary clinical activity first, then the order of DELAY_CATS).
 export function delayTotals(m) {
-  const tot = {};
-  for (const d of m.del) tot[d.cat] = (tot[d.cat] ?? 0) + d.dur;
+  const tot = {}, cats = Object.keys(DELAY_CATS), rank = c => (DELAY_CATS[c]?.nec ? -1 : cats.indexOf(c));
+  const ev = []; for (const d of m.del) if (d.t1 > d.t0) ev.push([d.t0, 1, d.cat], [d.t1, -1, d.cat]);
+  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const act = new Map(); let tp = null, raw = 0, union = 0;
+  for (const d of m.del) raw += Math.max(0, d.t1 - d.t0);
+  for (const [t, k, c] of ev) {
+    if (tp != null && t > tp && act.size) { let best = null; for (const cc of act.keys()) if (best == null || rank(cc) < rank(best)) best = cc; tot[best] = (tot[best] ?? 0) + (t - tp); union += t - tp; }
+    act.set(c, (act.get(c) ?? 0) + k); if (act.get(c) <= 0) act.delete(c); tp = t;
+  }
+  Object.defineProperty(tot, '_overlap', { value: raw - union, enumerable: false });
   for (const k in m.drive) if (!k.startsWith('_') && k !== 'Free-flow travel' && k !== 'Network-level travel') tot[k] = Math.max(tot[k] ?? 0, m.drive[k]);
   tot['Free-flow travel'] = m.drive['Free-flow travel'] ?? 0; tot['Network-level travel'] = m.drive['Network-level travel'] ?? 0;
   return tot;

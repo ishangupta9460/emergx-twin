@@ -12,9 +12,9 @@ export const FAMILIES = {
   G: 'Hospital capability, referral & handover', H: 'Dispatch & information failures', I: 'Resource stress & surge', J: 'Weather, night & special conditions',
 };
 
-// start.compressPre: the bystander-recognition interval before the call is shortened in the animation (its modelled
-// value is still reported); all response metrics are measured from the call, so they are unaffected.
-const base = { env: 'urban', seed: 42, warmup: 90, traffic: 'peak', hour: 18.25, weather: 'clear', path: 'trauma', sev: 'critical', tOcc: 10, start: { compressPre: 1 } };
+// The full modelled recognition interval (onset → call) is always simulated; use playback speed / "next event" to skip
+// through it. The former start.compressPre animation shortcut was removed because it shortened operational time.
+const base = { env: 'urban', seed: 42, warmup: 90, traffic: 'peak', hour: 18.25, weather: 'clear', path: 'trauma', sev: 'critical', tOcc: 10 };
 const S = (id, fam, title, desc, o) => ({ ...base, id, family: fam, title, desc, ...o });
 
 export const LIBRARY = [

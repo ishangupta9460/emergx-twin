@@ -237,6 +237,7 @@ function colorOf(v) {
     case 'police': return '#1e3a8a';
     case 'fire': return '#b91c1c';
     case 'bikeResponder': return '#f97316';
+    case 'feederVeh': return '#fb923c';
     case 'moto': case 'scooter': case 'bicycle': return TW_COLS[v.id % TW_COLS.length];
     default: return CAR_COLS[v.id % CAR_COLS.length];
   }
@@ -250,6 +251,13 @@ function drawBody(g, cls, L, W, col, brake, blink, siren, v) {
     g.fillStyle = cls === 'bicycle' ? '#6b7280' : '#1f2937'; g.beginPath(); g.arc(-hl * .15, 0, .26, 0, 7); g.fill(); // rider helmet
     if (cls === 'bikeResponder' && siren !== false) { g.fillStyle = (siren * 6 % 1) < .5 ? '#3b82f6' : '#ef4444'; g.beginPath(); g.arc(hl * .3, 0, .18, 0, 7); g.fill(); }
     if (brake) { g.fillStyle = '#ef4444'; g.fillRect(-hl - .05, -.1, .12, .2); }
+    return;
+  }
+  if (cls === 'feederVeh') { // motorcycle (left) + stretcher sidecar (right)
+    g.fillStyle = '#111'; g.fillRect(-hl * .4, -hw, L * .7, .24);
+    g.fillStyle = col; rr(g, -hl * .2, -hw + .02, L * .45, .32, .12); g.fill();
+    g.fillStyle = '#e5e7eb'; rr(g, -hl, -hw + .4, L, W - .45, .2); g.fill(); g.strokeStyle = '#ef4444'; g.lineWidth = .1; g.stroke();
+    if (siren !== false) { g.fillStyle = (siren * 6 % 1) < .5 ? '#3b82f6' : '#ef4444'; g.beginPath(); g.arc(hl * .3, -hw + .15, .16, 0, 7); g.fill(); }
     return;
   }
   g.fillStyle = 'rgba(0,0,0,.22)'; rr(g, -hl + .25, -hw + .25, L, W, .4); g.fill();

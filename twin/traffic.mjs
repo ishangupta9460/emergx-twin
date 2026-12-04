@@ -2,7 +2,7 @@
 // All state lives in plain objects on `w` so a snapshot is structuredClone(w).
 import { P } from './params.mjs';
 import { stream, next, quantile, pickWeighted, clamp, exp, u as ukey } from './rng.mjs';
-import { getNet, linkPos } from './network.mjs';
+import { getNet, linkPos, route } from './network.mjs';
 
 export const CLS = {
   moto: { label: 'Motorcycle', g: '2W' }, scooter: { label: 'Scooter', g: '2W' }, bicycle: { label: 'Bicycle', g: 'NMT' },
@@ -10,11 +10,13 @@ export const CLS = {
   hatch: { label: 'Hatchback', g: 'Car' }, sedan: { label: 'Sedan / taxi', g: 'Car' }, suv: { label: 'SUV', g: 'Car' },
   lcv: { label: 'Delivery van / LCV', g: 'Goods' }, truck: { label: 'Truck', g: 'Goods' }, tractor: { label: 'Tractor-trailer', g: 'Goods' },
   citybus: { label: 'City bus', g: 'Bus' }, schoolbus: { label: 'School bus', g: 'Bus' }, privbus: { label: 'Private bus', g: 'Bus' },
-  ambulance: { label: 'ALS ambulance (Type D)', g: 'EMS' }, ambBLS: { label: 'BLS ambulance (Type B/C)', g: 'EMS' }, bikeResponder: { label: 'Motorcycle first responder', g: 'EMS' },
+  ambulance: { label: 'ALS ambulance (Type D)', g: 'EMS' }, ambBLS: { label: 'BLS ambulance (Type B/C)', g: 'EMS' }, bikeResponder: { label: 'Motorcycle first responder', g: 'EMS' }, feederVeh: { label: 'Feeder bike-ambulance (stretcher sidecar)', g: 'EMS' },
   police: { label: 'Police vehicle', g: 'EMS' }, fire: { label: 'Fire & rescue tender', g: 'EMS' },
 };
-const TELEPORT = 120; // s; shortcut: fixed like SUMO default (300 s) but shorter for small network, make a parameter if calibrated
-const EMS = new Set(['ambulance', 'ambBLS', 'bikeResponder', 'police', 'fire']);
+// Gridlock: vehicles are NEVER deleted by default. cfg.teleport = N (s) re-enables SUMO-style time-to-teleport as a
+// diagnostic mode only; runs using it are flagged (w.stats.removed.teleport > 0) and excluded from validated claims.
+const DEADLOCK_IDLE = 90; // s idle (not at red / gate) before a vehicle is checked for a wait-for cycle
+const EMS = new Set(['ambulance', 'ambBLS', 'bikeResponder', 'feederVeh', 'police', 'fire']);
 const BASEFLOW = { arterial6: 1200, arterial4: 640, undivided2: 420, service: 220, residential: 90, gully: 25, market: 260, highway: 900, sh2: 260, village: 35, unpaved: 12, mountain: 25 }; // veh/h per direction entering the modelled area at multiplier 1. shortcut: set so peak v/c ≈ 0.9 under 4-phase split signals (see SIMULATION_CALIBRATION.md); upgrade with link counts
 const SEED_DENS = { arterial6: .035, arterial4: .022, undivided2: .02, service: .008, residential: .006, gully: .004, market: .03, highway: .009, sh2: .004, village: .002, unpaved: .001, mountain: .001 }; // veh/m/dir at multiplier 1
 
@@ -26,13 +28,15 @@ export function makeVehicle(w, cls, link, s, lat, extra = {}, key) {
   const [vm, vsd] = P('T.v0')[cls];
   const [tm, tsig] = P('T.T')[cls];
   const lc = P('T.latclear')[cls];
+  const K = P('T.cal.sat'); // fitted to Indo-HCM saturation flow (see SIMULATION_CALIBRATION.md)
   const civ = !EMS.has(cls);
+  if (civ) w.stats.made++;
   const v = {
-    id, cls, L, W, a: P('T.accel')[cls], b: P('T.decel')[cls], s0: P('T.s0')[cls],
+    id, cls, L, W, a: P('T.accel')[cls] * K.a, b: P('T.decel')[cls], s0: P('T.s0')[cls] * K.s0,
     v0: Math.max(2, vm + vsd * quantile({ type: 'normal', mean: 0, sd: 1, min: -2.5, max: 2.5 }, next(rs))),
-    T: quantile({ type: 'lognormal', median: tm, sigma: tsig, min: .2, max: 3 }, next(rs)),
+    T: quantile({ type: 'lognormal', median: tm * K.T, sigma: tsig, min: .2, max: 3 }, next(rs)),
     rt: quantile(P('T.reaction'), next(rs)), start: quantile(P('T.startup'), next(rs)),
-    latV: P('T.latspeed')[cls], c0: lc[0], ck: lc[1],
+    latV: P('T.latspeed')[cls], c0: lc[0] * K.c0, ck: lc[1] * K.ck,
     filt: P('T.filter')[cls], comp: P('T.lanecomp')[cls] * (w.cfg.laneCompliance ?? 1),
     redRun: civ && next(rs) < (P('T.redrun')[cls] ?? 0) * (w.cfg.signalViolation ?? 1),
     enc: civ ? next(rs) * (P('T.encroach')[cls] ?? 0) : 0,
@@ -44,7 +48,7 @@ export function makeVehicle(w, cls, link, s, lat, extra = {}, key) {
     x: 0, y: 0, h: 0, px: 0, py: 0, ph: 0, wait: 0, rs: rs.r, born: w.t,
     emerg: EMS.has(cls) ? 1 : 0, siren: 0, mission: null, route: null, ri: 0, dest: null,
     ys: 0, yt: 0, yAmb: -1, con: 'free', lead: -1, leadKind: '', blink: 0, brake: 0, stopUntil: 0, stopDone: [], lastCause: '', lastCauseT: -99, busy: 0,
-    oi: 0, ranRed: 0, redCross: 0, yt2: undefined, startT: undefined, gone: 0, keep: 0, parked: 0, slowZone: 0, stopWhy: '', stuckT: 0, idleT: 0, teleported: 0, blockT: 0, qWhy: '', unit: null, hold: 0,
+    oi: 0, ranRed: 0, redCross: 0, yt2: undefined, startT: undefined, gone: 0, keep: 0, parked: 0, slowZone: 0, stopWhy: '', stuckT: 0, idleT: 0, teleported: 0, blockT: 0, qWhy: '', unit: null, hold: 0, aside: 0, dl: 0,
   };
   for (const k in extra) v[k] = extra[k]; // keep one hidden class for all vehicles (hot loop performance)
   v.v = extra.v ?? Math.min(v.v0 * speedFactor(w, getNet(w.env).links[link]) * .6, 12);
@@ -267,6 +271,7 @@ function stepPeds(w, net, occ) {
 function buildOcc(w, net) {
   const link = new Array(net.links.length), jn = {}, xin = new Array(net.links.length), sirens = [];
   for (const v of w.veh) {
+    if (v.aside) continue; // pulled into roadside space: not on the carriageway
     if (v.jn) { (jn[net.links[v.link].to] ??= []).push(v); }
     else (link[v.link] ??= []).push(v);
     if (v.siren) sirens.push(v);
@@ -429,6 +434,7 @@ export function stepTraffic(w) {
   for (const v of w.veh) {
     v.px = v.x; v.py = v.y; v.ph = v.h;
     if (v.parked) { v.acc = 0; continue; }
+    if (v.aside) { v.acc = 0; v.v = 0; if (w.t >= v.aside) rejoin(w, net, occ, v); continue; }
     const L = net.links[v.link];
     let v0 = v.v0 * speedFactor(w, L);
     if (v.ys === 2) v0 *= .45;
@@ -458,7 +464,7 @@ export function stepTraffic(w) {
     let acc = idm(v, v0, tmp.gap, tmp.vl), con = tmp.kind === 'veh' ? 'following' : tmp.kind === 'oncoming' ? 'oncoming vehicle' : tmp.kind === 'ped' ? 'pedestrian in path' : tmp.kind ? 'obstruction: ' + tmp.kind : 'free flow';
     v.lead = tmp.id; v.leadKind = tmp.kind;
     // why is the queue ahead stopped? propagated back one vehicle per step: 'signal' queues need no lane search
-    { const lo = tmp.lo; v.qWhy = tmp.kind === 'veh' ? (lo && lo.v < 1 ? (lo.leadKind === 'signal' ? 'signal' : lo.qWhy || 'veh') : '') : tmp.kind; }
+    { const lo = tmp.lo; v.qWhy = tmp.kind === 'veh' ? (lo && lo.v < 1 ? (lo.leadKind === 'signal' ? 'signal' : lo.leadKind === 'hold' ? 'hold' : lo.qWhy || 'veh') : '') : tmp.kind; }
     // stop line / junction entry
     const toEnd = L.len - v.s;
     if (v.mv && v.mv.to >= 0 && toEnd < 120) {
@@ -466,7 +472,7 @@ export function stepTraffic(w) {
       if (why) {
         const stopAt = (net.nodes[L.to].kind === 'signal' || net.nodes[L.to].kind === 'rail') ? toEnd - 6 + v.enc : toEnd - .3;
         const a2 = idm(v, v0, Math.max(stopAt, 0), 0);
-        if (stopAt > -.5 && a2 < acc) { acc = a2; con = why; v.leadKind = 'signal'; v.lead = -1; }
+        if (stopAt > -.5 && a2 < acc) { acc = a2; con = why; v.leadKind = why === 'red signal' || why === 'railway gate' ? 'signal' : 'hold'; v.lead = -1; } // 'hold' (exit blocked / giving way / yielding): followers may still steer round
       } else v.yt2 = undefined;
     }
     // destination stop (ambulances, buses)
@@ -478,12 +484,12 @@ export function stepTraffic(w) {
   }
   // integrate
   for (const v of w.veh) {
-    if (v.parked) continue;
+    if (v.parked || v.aside) continue;
     const nv = v.v + v.acc * dt;
     let ds = nv < 0 ? -v.v * v.v / (2 * v.acc) : (v.v + nv) / 2 * dt;
     if (!Number.isFinite(ds) || ds < 0) ds = 0;
     const startGreen = v.v < .05 && v.acc > 0 && v.startT === undefined;
-    if (startGreen) v.startT = w.t + (v.leadKind === '' || v.leadKind === 'signal' ? v.start : v.rt * .35);
+    if (startGreen) v.startT = w.t + (v.leadKind === '' || v.leadKind === 'signal' || v.leadKind === 'hold' ? v.start : v.rt * .35);
     if (v.startT !== undefined && w.t < v.startT && v.v < .05) { ds = 0; v.v = 0; continue; }
     v.startT = v.v > .5 ? undefined : v.startT;
     v.brake = v.acc < -1.5 ? 1 : 0;
@@ -500,11 +506,12 @@ export function stepTraffic(w) {
   for (const v of w.veh) {
     if (v.jn || v.parked || v.leadKind !== 'veh') continue;
     const arr = occ.link[v.link]; if (!arr) continue;
-    for (let j = v.oi + 1; j < arr.length && j < v.oi + 12; j++) { const o = arr[j]; if (o.jn || o.link !== v.link) continue; const d = o.s - o.L - v.s; if (d > 3) break; if (d < 0 && overlapsBand(v.lat, v.W, o.lat, o.W, 0)) { v.s = o.s - o.L - .02; v.v = Math.min(v.v, o.v); w.stats.recovery++; break; } }
+    for (let j = v.oi + 1; j < arr.length && j < v.oi + 12; j++) { const o = arr[j]; if (o.jn || o.link !== v.link) continue; const d = o.s - o.L - v.s; if (d > 3) break; if (d < 0 && overlapsBand(v.lat, v.W, o.lat, o.W, 0)) { w.stats.guardM += -d; v.s = o.s - o.L - .02; v.v = Math.min(v.v, o.v); w.stats.guard++; break; } }
   }
   // transitions
   for (const v of w.veh) {
     if (v.parked) continue;
+    if (v.aside) { placeXY(w, v); continue; }
     if (v.jn) {
       if (v.jn.s >= v.jn.len) { const over = v.jn.s - v.jn.len; v.link = v.jn.to; v.s = over + Math.min(v.L, 2); v.lat = v.jn.lat1; v.tLat = v.lat; v.jn = null; v.mv = null; if (v.route) v.ri++; v.ranRed = 0; v.stopDone = []; }
     } else {
@@ -519,13 +526,14 @@ export function stepTraffic(w) {
     }
     placeXY(w, v);
   }
-  // gridlock resolution: a civilian vehicle motionless for TELEPORT s (not at a red light / rail gate) is removed and counted,
-  // as SUMO does with time-to-teleport. Counted in stats.recovery and listed in recoveryEvents — never silent.
+  // gridlock: idle time is tracked; persistent wait-for cycles are detected and reported (vehicles stay in the network)
   for (const v of w.veh) {
-    if (v.parked || v.emerg) continue;
-    if (v.v > .3 || v.con === 'red signal' || v.con === 'railway gate' || v.stopUntil > w.t) { v.idleT = 0; continue; }
-    if ((v.idleT += dt) > TELEPORT) { v.gone = 1; v.teleported = 1; w.stats.recovery++; w.stats.teleports = (w.stats.teleports ?? 0) + 1; if (w.stats.recoveryEvents.length < 500) w.stats.recoveryEvents.push({ t: w.t, veh: v.id, cls: v.cls, link: v.link, why: v.con }); }
+    if (v.parked || v.emerg || v.aside) continue;
+    if (v.v > .3 || v.con === 'red signal' || v.con === 'railway gate' || v.stopUntil > w.t) { v.idleT = 0; v.dl = 0; continue; }
+    v.idleT += dt;
+    if (w.cfg.teleport && v.idleT > w.cfg.teleport) { v.gone = 1; v.teleported = 1; w.stats.removed.teleport++; if (w.stats.recoveryEvents.length < 500) w.stats.recoveryEvents.push({ t: w.t, text: `DIAGNOSTIC teleport: ${CLS[v.cls].label} #${v.id} removed after ${w.cfg.teleport} s idle (${v.con})` }); }
   }
+  if (w.tick % 25 === 0) detectDeadlock(w, net);
   w.veh = w.veh.filter(v => { if (v.gone && !v.emerg && !v.teleported) { w.stats.exited++; w.stats.tripTime += w.t - v.born; w.stats.tripWait += v.wait; } return !v.gone || v.keep; });
   spawn(w, net, occ);
 }
@@ -565,13 +573,17 @@ function lateral(w, net, occ, v) {
   const look = Math.max(40, v.v * 4.5);
   let best = v.lat, bestScore = -Infinity;
   const amb = v.ys === 2 ? w.veh.find(a => a.id === v.yAmb) : null;
+  const staticBlock = v.v < 3 && (v.qWhy && !['veh', 'oncoming', 'ped', 'signal', 'hold'].includes(v.qWhy));
   for (let c = Math.max(lo, v.lat - reach); c <= Math.min(hi, v.lat + reach) + 1e-6; c += v.W > 1.2 ? .7 : .5) {
     const cc = Math.abs(c - v.lat) < .2 ? v.lat : c;
     leaderAt(w, net, occ, v, cc, look, tmp);
     const g = Math.min(tmp.gap, look) / look, gs = tmp.gap === Infinity ? 1 : Math.min(1, (tmp.gap + (tmp.vl > 0 ? tmp.vl * 3 : 0)) / look);
     let sc = g * (.4 + 1.8 * v.filt) + gs * .4 - Math.abs(cc - v.lat) * (.45 / (1 + v.filt));
     if (v.comp > 0 && L.lanes > 1) { const lw = L.laneW, dev = Math.abs(((cc % lw) + lw) % lw - lw / 2) / lw; sc -= v.comp * dev * 1.2; }
-    if (cc - v.W / 2 < 0 && !narrow) sc -= (v.emerg ? .35 : v.filt > .6 ? 1.2 : 3) * (v.W / 2 - cc + .5);
+    // crossing the centre line: strongly discouraged, except to pass a static obstruction (parked vehicle, stall, crash) —
+    // oncoming traffic still shows up as a short gap at that position, so drivers only pull out when the other half is clear
+    if (cc - v.W / 2 < 0 && !L.divided && !v.emerg && toEnd < 30 && v.v < 3) continue; // keep the opposing half clear at a junction mouth (exiting traffic enters there)
+    if (cc - v.W / 2 < 0 && !narrow) { if (staticBlock && !v.emerg && tmp.kind === 'oncoming' && tmp.gap < 80) continue; sc -= (v.emerg ? .35 : v.filt > .6 ? 1.2 : 3) * (staticBlock ? .1 : 1) * (v.W / 2 - cc + .5); }
     if (narrow) sc -= Math.abs(cc) * .3;
     if (v.v0 < 10 && !v.emerg) sc += .3 * cc / L.width;
     if (v.mv && toEnd < 110) { if (v.mv.t === 'right' || v.mv.t === 'uturn') sc -= .9 * cc / L.width; else if (v.mv.t === 'left') sc -= .9 * (1 - cc / L.width); }
@@ -596,6 +608,68 @@ function yieldLogic(w, net, occ, v) {
     if (a.jn || a.link !== v.link || a.s >= v.s) continue;
     if (v.s - a.s < v.aware) { v.ys = 1; v.yAmb = a.id; v.yt = w.t + quantile(P('T.yield.rt')[v.late ? 'late' : 'normal'], rnd(v)); return; }
   }
+}
+
+// ───────────────────────── pull-aside & deadlock ─────────────────────────
+// A civilian on an undivided / narrow road may pull into roadside space (driveway, shop front, shoulder) to let an
+// emergency vehicle pass or to break a head-on standoff. ASSUMED behaviour (observed informally in Indian lanes; no
+// measured rate). The vehicle stays in the simulation, waits, and rejoins when its lane position is free.
+export function pullAside(w, net, v, why, minWait = 25) {
+  if (v.jn || v.aside || v.emerg || v.parked) return false;
+  const L = net.links[v.link];
+  if (L.divided && L.kind !== 'service') return false; // no frontage on divided arterial carriageways in this model
+  const blocked = w.obst.some(o => o.on && o.link === v.link && o.s0 < v.s + 1 && o.s1 > v.s - v.L - 1 && o.l1 > L.width - .6);
+  if (blocked) return false; // kerb occupied by a parked vehicle / stall: no space to pull into
+  v.aside = w.t + minWait; v.asideLat = v.lat; v.lat = v.tLat = L.width + v.W / 2 + .15; v.v = 0;
+  w.stats.removed.aside++;
+  if (w.stats.recoveryEvents.length < 500) w.stats.recoveryEvents.push({ t: w.t, text: `${CLS[v.cls].label} #${v.id} pulled aside (${why})` });
+  return true;
+}
+function rejoin(w, net, occ, v) {
+  const L = net.links[v.link], lat = Math.min(v.asideLat ?? L.width - v.W / 2 - .2, L.width - v.W / 2 - .15);
+  const arr = occ.link[v.link] ?? [];
+  const busy = arr.some(o => o.s > v.s - v.L - 8 && o.s - o.L < v.s + 6 && Math.abs(o.lat - lat) < (o.W + v.W) / 2 + .3) || occ.sirens.some(a => a.link === v.link && a.s < v.s + 5 && a.s > v.s - 80);
+  if (busy) { v.aside = w.t + 2; return; }
+  v.aside = 0; v.lat = v.tLat = lat; v.idleT = 0;
+}
+function detectDeadlock(w, net) {
+  const byId = new Map(); for (const v of w.veh) byId.set(v.id, v);
+  for (const v of w.veh) {
+    if (v.emerg || v.aside || v.dl || v.idleT < DEADLOCK_IDLE) continue;
+    const seen = new Set([v.id]); let c = v, cyc = null;
+    for (let k = 0; k < 60; k++) { if (c.leadKind !== 'veh' && c.leadKind !== 'oncoming') break; const n = byId.get(c.lead); if (!n || n.v > .3) break; if (seen.has(n.id)) { cyc = n; break; } seen.add(n.id); c = n; }
+    if (!cyc) continue;
+    const members = []; let x = cyc; for (let k = 0; k < 60; k++) { members.push(x); x.dl = 1; x = byId.get(x.lead); if (!x || x === cyc) break; }
+    w.stats.deadlocks++;
+    // physical resolution only: a member with roadside space pulls aside; otherwise the deadlock persists and is reported
+    const freed = members.find(m => !m.emerg && pullAside(w, net, m, 'deadlock resolution', 20));
+    if (w.stats.recoveryEvents.length < 500) w.stats.recoveryEvents.push({ t: w.t, text: `Wait-for cycle of ${members.length} vehicles detected${freed ? ` — #${freed.id} pulled aside` : ' — UNRESOLVED (persists)'}` });
+    if (!freed) w.stats.deadlockUnresolved++;
+  }
+}
+
+// ───────────────────────── trips (origin → destination) ─────────────────────────
+// Civilians follow a route to a destination instead of turning at random at every junction (a random walk overloads the
+// inner grid with circulating vehicles). shortcut: no O-D survey exists for these representative networks — destinations
+// are boundary exits weighted by road class (no immediate U-turn back out), plus LOCAL_SHARE of trips ending inside the
+// area (colony / market / service streets). Upgrade with an O-D matrix from the Jaipur CMP household survey.
+const LOCAL_SHARE = .08; // ASSUMED share of trips ending inside the area
+const KIND_V = { arterial6: 12, arterial4: 11, undivided2: 9, service: 7, residential: 5, gully: 3, market: 3.5, highway: 18, sh2: 12, village: 6, unpaved: 4, mountain: 6 };
+const AVOID = { residential: .4, gully: .25, market: .35 };
+const THRU_BAN = new Set(['residential', 'gully', 'market']); // through trips do not cut through colony / market lanes
+function tripCost(net) { return net._tc ??= { speed: l => (KIND_V[net.links[l].kind] ?? 8) * (AVOID[net.links[l].kind] ?? 1), node: n => net.nodes[n].kind === 'signal' ? 25 : net.nodes[n].kind === 'rail' ? 40 : 3 }; }
+function assignTrip(w, net, v, key) {
+  const exits = net._exits ??= net.links.filter(l => l.exit).map(l => l.id);
+  const locals = net._locals ??= net.links.filter(l => ['residential', 'market', 'service'].includes(l.kind) && l.len > 60).map(l => l.id);
+  const local = v.W < 2.2 && locals.length && ukey(w.seed, 'dstk', key) < LOCAL_SHARE;
+  let to;
+  if (local) to = locals[Math.floor(ukey(w.seed, 'dst', key) * locals.length)];
+  else { const wts = {}; for (const e of exits) if (e !== net.links[v.link].twin) wts[e] = BASEFLOW[net.links[e].kind] ?? 50; if (!Object.keys(wts).length) return; to = +pickWeighted(wts, ukey(w.seed, 'dst', key)); }
+  if (to === v.link) return;
+  const wide = v.W > 1.4 ? 1 : 0, ck = (v.link * 4096 + to) * 2 + wide, cache = (net._rc ??= new Map());
+  let r = cache.get(ck);
+  if (r === undefined) { const R = route(net, v.link, 0, to, net.links[to].len - 1, tripCost(net), { forbid: l => l !== to && l !== net.links[to].twin && THRU_BAN.has(net.links[l].kind) && !THRU_BAN.has(net.links[v.link].kind) || wide && net.links[l].kind === 'gully' }); r = R ? R.links : null; cache.set(ck, r); }
+  if (r) { v.route = r; v.ri = 0; }
 }
 
 // ───────────────────────── demand ─────────────────────────
@@ -625,7 +699,7 @@ function spawn(w, net, occ) {
       const arr = occ.link[L.id] ?? [];
       const blocked = arr.some(o => o.s - o.L < len + 3 && Math.abs(o.lat - lat) < (o.W + wid) / 2 + .3);
       if (blocked) { w.stats.entryWait++; break; }
-      makeVehicle(w, cls, L.id, len, lat, {}, 'sp' + key + ':' + n);
+      assignTrip(w, net, makeVehicle(w, cls, L.id, len, lat, {}, 'sp' + key + ':' + n), 'sp' + key + ':' + n);
       w.spawnClock[key] += exp(rate, ukey(w.seed, 'spg', key, n));
     }
   }
@@ -642,7 +716,7 @@ export function seedTraffic(w) {
         const lo = L.divided ? wid / 2 + .2 : (L.width * 2 < wid + 1.2 ? -L.width + wid / 2 + .1 : wid / 2 + .15), hi = L.width - wid / 2 - .2;
         const lat = lo + ukey(w.seed, 'seedl', L.id, k) * Math.max(0, hi - lo);
         const v = makeVehicle(w, cls, L.id, s + len, lat, {}, 'sd' + L.id + ':' + k);
-        v.v = v.v0 * speedFactor(w, L) * .5;
+        v.v = v.v0 * speedFactor(w, L) * .5; assignTrip(w, net, v, 'sd' + L.id + ':' + k);
       }
       s += len + 2 + exp(Math.max(dens, 1e-4) * Math.max(1, L.width / 3.5), ukey(w.seed, 'seedg', L.id, k++)) * (L.width > 6 ? .45 : 1);
     }

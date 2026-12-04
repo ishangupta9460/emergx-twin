@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03",
+ "generated": "2026-12-04",
  "sources": {
   "JDA-CMP-2026": {
    "title": "Comprehensive Mobility Plan for Jaipur City, draft report (JDA, Feb 2026); RITES primary survey 2025, Tables 2.22-2.23",
@@ -72,6 +72,11 @@
   "PJMS-LAHORE": {
    "title": "Observational study of vehicles giving space to ambulances before/after media campaign (Pakistan; non-Indian comparator)",
    "url": "https://pjms.org.pk/index.php/pjms/article/download/18832/8830/109421"
+  },
+  "INDO-HCM-2017": {
+   "title": "Indian Highway Capacity Manual (Indo-HCM), CSIR-Central Road Research Institute, 2017 — Chapter 6 Signalized Intersections, Eq. 6.2 unit base saturation flow",
+   "url": null,
+   "note": "Standard document; equation verified via secondary reproduction (Sushmitha & Ravishankar, IET ITS 2020, doi:10.1049/iet-its.2019.0470)"
   },
   "IRC-93": {
    "title": "IRC:93 Guidelines on Design and Installation of Road Traffic Signals (Indian Roads Congress)",
@@ -515,6 +520,60 @@
    "period": "—",
    "quality": "Assumption",
    "calib": "Includes phone calls to identify a receiving facility",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.hack.delay",
+   "name": "Hospital notification → acknowledgement communication delay",
+   "value": {
+    "type": "lognormal",
+    "median": 60,
+    "sigma": 0.7,
+    "min": 10,
+    "max": 900
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Phone / app round trip to ED in-charge; no Indian measurement acquired",
+   "unc": "High",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.hack.timeout",
+   "name": "No acknowledgement within this time = no response",
+   "value": {
+    "type": "fixed",
+    "value": 300
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Operational convention",
+   "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.hack.reject",
+   "name": "Probability a notified ED declines (base / when saturated)",
+   "value": {
+    "base": 0.03,
+    "busy": 0.25
+   },
+   "units": "probability",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "Ambulance diversion / refusal is reported in Indian media but no rate is published",
    "unc": "High",
    "cls": "assumed"
   },
@@ -1077,6 +1136,24 @@
    "quality": "Hypothesis",
    "calib": "Applies only when ≥2 units are free (probability from fleet utilisation)",
    "unc": "—",
+   "cls": "assumed"
+  },
+  {
+   "id": "E.feeder.load",
+   "name": "Feeder vehicle: securing the patient on the stretcher sidecar",
+   "value": {
+    "type": "lognormal",
+    "median": 120,
+    "sigma": 0.4
+   },
+   "units": "s",
+   "source": "EMERGX-PRIOR",
+   "geo": "—",
+   "n": "—",
+   "period": "—",
+   "quality": "Assumption",
+   "calib": "—",
+   "unc": "High",
    "cls": "assumed"
   }
  ]

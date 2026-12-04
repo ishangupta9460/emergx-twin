@@ -1,6 +1,6 @@
 // EmergX Twin — application controller. Two worlds (existing system vs EmergX) built from one warmed-up state
 // step in lock-step on a fixed 0.2 s clock; playback speed changes only how many steps run per animation frame.
-import { pair, stepWorld, primary, worldSummary, DT } from './world.mjs';
+import { pair, stepWorld, primary, worldSummary, DT, conservation } from './world.mjs';
 import { getNet, linkPos, ENVIRONMENTS } from './network.mjs';
 import { Renderer } from './render.mjs';
 import { CLS, sigState, sigCountdown } from './traffic.mjs';
@@ -30,6 +30,7 @@ const S = { scn: byId(DEFAULT_SCENARIO), seed: 42, ivs: { ...ALL_IV }, base: nul
 globalThis.__S = S; // debugging / automated-test hook
 const RB = new Renderer($('#vpB canvas')), RE = new Renderer($('#vpE canvas'));
 const views = [['base', RB, $('#vpB')], ['emx', RE, $('#vpE')]];
+RB.follow = RE.follow = true; // each map has its own camera and follows its own world's ambulance
 const SNAP_EVERY = 20; // s
 
 // ───────────── worlds ─────────────
@@ -52,6 +53,7 @@ function stepBoth() {
   if (S.base.t > S.maxT - 300) S.maxT += 1800;
 }
 async function seek(t) {
+  if (S.show) { setSpeed(S.show.speed); S.show = null; }
   if (S.busy || !S.base) return; S.busy = true; const wasPlaying = S.playing; S.playing = false; updPlay();
   t = Math.max(0, t); let sn = null; for (const s of S.snaps) if (s.t <= t + 1e-6) sn = s;
   if (!sn || (S.base.t <= t && S.base.t >= sn.t)) sn = null;
@@ -60,23 +62,50 @@ async function seek(t) {
   while (S.base.t < t - 1e-6) { const tEnd = performance.now() + 40; while (S.base.t < t - 1e-6 && performance.now() < tEnd) stepBoth(); loading(true, `Seeking to ${mmss(t)}… ${mmss(S.base.t)}`); await frame0(); }
   loading(false); S.acc = 0; S.busy = false; renderPanels(true); if (wasPlaying) { S.playing = true; updPlay(); }
 }
+// Earliest scheduled timer of the primary missions (for the countdown only; the run itself stops on the milestone).
+function nextDue(w) {
+  let t = Infinity;
+  for (const m of w.ops.missions) if (m.primary) {
+    for (const p of m.pend ?? []) t = Math.min(t, p[0]);
+    for (const k of ['tCall', 'crewOutEnd', 'selEnd', 'selParEnd', 'fAssess', 'fLoad', 'xferEnd']) if (m[k] > w.t) t = Math.min(t, m[k]);
+  }
+  return t;
+}
+const PRE_ROLL = 6, POST_ROLL = 5; // s of simulated time shown before / after the event
+// Jump to the next milestone in either world: run headless to it, rewind (deterministically, from a snapshot) to a few
+// seconds before it, centre both maps on the patient's mission and play the event at 1x, pausing just after it.
 async function nextEvent() {
   if (S.busy) { S.cancel = true; return; }
-  if (!S.base) return; S.busy = true; S.cancel = false; S.playing = false; updPlay();
-  // count milestones instead of log indices: the log is trimmed at 4000 entries
-  const nB = S.base.msN || 0, nE = S.emx.msN || 0, tLim = S.base.t + 300;
+  if (!S.base) return; S.busy = true; S.cancel = false; S.playing = false; S.show = null; updPlay();
+  const nB = S.base.msN || 0, nE = S.emx.msN || 0, t0 = S.base.t, tLim = t0 + 3600;
+  const start = { t: t0, b: structuredClone(S.base), e: structuredClone(S.emx) };
   const hit = () => (S.base.msN || 0) > nB || (S.emx.msN || 0) > nE;
   try {
     while (S.base.t < tLim && !hit() && !S.cancel) {
-      const tEnd = performance.now() + 40;
+      const tEnd = performance.now() + 150; // long work slices: the jump is CPU-bound, frames only update the countdown
       while (performance.now() < tEnd && S.base.t < tLim && !hit()) stepBoth();
-      loading(true, `Running to next milestone… ${mmss(S.base.t)}`, true);
+      const due = Math.min(nextDue(S.base), nextDue(S.emx));
+      loading(true, `Jumping to the next event… ${mmss(S.base.t)}${isFinite(due) ? ` → ${mmss(due)}` : ''}`, true);
       await frame0();
     }
-  } finally { loading(false); S.busy = false; S.acc = 0; renderPanels(true); }
-  if (!hit()) return toast(S.cancel ? `Stopped at ${mmss(S.base.t)}` : `No milestone in the next 5 simulated minutes. Paused at ${mmss(S.base.t)}`);
-  const lb = S.base.log.filter(l => l.kind === 'ms').at(-1), le = S.emx.log.filter(l => l.kind === 'ms').at(-1); toast(`t ${mmss(S.base.t)} — ${(le?.t ?? -1) >= (lb?.t ?? -1) ? 'EmergX: ' + le?.text : 'Existing: ' + lb?.text}`);
+    if (!hit()) { toast(S.cancel ? `Stopped at ${mmss(S.base.t)}` : `No milestone within the next hour of simulated time. Paused at ${mmss(S.base.t)}`); return; }
+    const tHit = S.base.t, ev = w => w.log.filter(l => l.kind === 'ms' && !l.quiet && l.t > t0 - 1e-9);
+    const evB = ev(S.base), evE = ev(S.emx);
+    // rewind to just before the event so it plays out on screen (same seed => identical replay)
+    const tPre = Math.max(t0, tHit - PRE_ROLL);
+    let sn = start; for (const x of S.snaps) if (x.t <= tPre + 1e-6 && x.t > sn.t) sn = x;
+    S.snaps = S.snaps.filter(x => x.t <= tPre + 1e-6);
+    S.base = structuredClone(sn.b); S.emx = structuredClone(sn.e);
+    while (S.base.t < tPre - 1e-6) stepBoth();
+    for (const [k, R] of views) { const p = focusPoint(S[k]); if (p) { R.cam.x = p[0]; R.cam.y = p[1]; R.cam.z = Math.max(R.cam.z, 2.6); } }
+    const line = [...evE.map(l => 'EmergX: ' + l.text), ...evB.map(l => 'Existing: ' + l.text)].slice(0, 3).join(' · ');
+    banner(`${mmss(tHit)} — ${line}`);
+    S.lastEvent = { t: tHit, text: line };
+    S.show = { until: tHit + POST_ROLL, speed: S.speed }; setSpeed(1); S.playing = true;
+  } finally { loading(false); S.busy = false; S.acc = 0; updPlay(); renderPanels(true); }
 }
+function setSpeed(v) { S.speed = v; $$('#speeds button').forEach(x => x.classList.toggle('on', +x.dataset.s === v)); }
+function banner(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; el.classList.add('event'); clearTimeout(toast.h); toast.h = setTimeout(() => { el.hidden = true; el.classList.remove('event'); }, 9000); }
 // rAF alone never fires in a background tab; the timeout keeps long runs moving
 const frame0 = () => new Promise(r => { requestAnimationFrame(r); setTimeout(r, 50); });
 
@@ -85,26 +114,25 @@ function loop(now) {
   const dt = Math.min(.1, (now - (S.last || now)) / 1000); S.last = now;
   if (S.base && S.playing && !S.busy) {
     S.acc += dt * S.speed; const tEnd = performance.now() + 30; let n = 0;
-    while (S.acc >= DT) { stepBoth(); S.acc -= DT; n++; if (performance.now() > tEnd) { if (S.acc > DT * 3) { S.acc = DT; S.lagUntil = now + 1500; } break; } }
+    while (S.acc >= DT) { stepBoth(); S.acc -= DT; n++; if (S.show && S.base.t >= S.show.until) { S.playing = false; setSpeed(S.show.speed); S.show = null; S.acc = 0; updPlay(); break; } if (performance.now() > tEnd) { if (S.acc > DT * 3) { S.acc = DT; S.lagUntil = now + 1500; } break; } }
   }
   // while seeking / running to a milestone, redraw twice a second so the CPU goes to stepping
   if (S.base && !(S.busy && now - (S.busyDraw ?? 0) < 500)) {
     S.busyDraw = now;
     const alpha = Math.min(1, S.acc / DT), rt = now / 1000;
-    for (const [k, R, el] of views) { if (el.offsetParent === null) continue; const w = S[k]; if (S.follow) follow(R, w); R.selected = S.sel?.world === k || S.view !== 'split' ? S.sel : S.sel; R.draw(w, S.playing ? alpha : 1, rt); }
+    for (const [k, R, el] of views) { if (el.offsetParent === null) continue; const w = S[k]; if (R.follow) follow(R, w); R.selected = S.sel?.world === k || S.view !== 'split' ? S.sel : S.sel; R.draw(w, S.playing ? alpha : 1, rt); }
     hud(); scrub();
     if (now - (S.panelT ?? 0) > 280) { S.panelT = now; renderPanels(); }
     $('#lag').hidden = now > S.lagUntil;
   }
   requestAnimationFrame(loop);
 }
-function follow(R, w) {
-  const m = primary(w); if (!m) return; const net = getNet(w.env);
-  let x, y;
+function focusPoint(w) {
+  const m = primary(w); if (!m) return null; const net = getNet(w.env);
   const a = m.veh != null ? w.veh.find(v => v.id === m.veh) : null;
-  if (a) { x = a.x; y = a.y; } else if (m.crew) { const p = m.crew.pts[0]; x = p[0]; y = p[1]; } else if (m.pos) [x, y] = linkPos(net, m.pos.link, m.pos.s, 0); else return;
-  R.cam.x += (x - R.cam.x) * .12; R.cam.y += (y - R.cam.y) * .12;
+  if (a) return [a.x, a.y]; if (m.crew) return m.crew.pts[0]; if (m.pos) return linkPos(net, m.pos.link, m.pos.s, 0); return null;
 }
+function follow(R, w) { const p = focusPoint(w); if (!p) return; R.cam.x += (p[0] - R.cam.x) * .12; R.cam.y += (p[1] - R.cam.y) * .12; }
 function hud() {
   const tb = S.base.t, hr = (S.base.cfg.hour ?? 18) * 3600 + tb; $('#clock').textContent = `${String(Math.floor(hr / 3600) % 24).padStart(2, '0')}:${String(Math.floor(hr / 60) % 60).padStart(2, '0')}:${String(Math.floor(hr % 60)).padStart(2, '0')}`;
   $('#simT').textContent = `t = ${mmss(tb)} · ${S.speed}×`;
@@ -178,7 +206,7 @@ function pTraffic() {
   const sum = w => worldSummary(w), b = sum(S.base), e = sum(S.emx);
   const row = (l, vb, ve, fmt = x => x, better = 'lower') => { const d = ve - vb; const good = better === 'lower' ? d < 0 : d > 0; return `<tr><td>${l}</td><td class="n">${fmt(vb)}</td><td class="n">${fmt(ve)}</td><td class="n ${Math.abs(d) < 1e-9 ? 'mut' : good ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${fmt(d)}</td></tr>`; };
   const pr = w => Object.values(w.sig).reduce((a, s) => a + (s.prioLog?.filter(p => p.event === 'request').length ?? 0), 0);
-  const tele = w => w.stats.teleports ?? 0;
+  const cb = conservation(S.base), ce = conservation(S.emx), st = k => [S.base.stats[k], S.emx.stats[k]];
   $('#t-traffic').innerHTML = `<h2>Traffic & civilian impact</h2><div class="key"><span><i style="background:var(--base)"></i>Existing</span><span><i style="background:var(--emx)"></i>EmergX</span></div>
     <h3>Ambulance speed (km/h)</h3><canvas class="chart" id="cAmb"></canvas>
     <h3>Mean civilian speed (km/h)</h3><canvas class="chart" id="cCiv"></canvas>
@@ -193,8 +221,11 @@ function pTraffic() {
     ${row('Drivers who yielded', b.yields, e.yields, x => x.toFixed(0), 'higher')}
     ${row('Drivers who did not yield', b.noYield, e.noYield, x => x.toFixed(0))}
     ${row('Red-light entries by civilians', b.redRun, e.redRun, x => x.toFixed(0))}
-    ${row('Gridlock recoveries (logged, SUMO-style)', tele(S.base), tele(S.emx), x => x.toFixed(0))}
-    </table><div class="note">Recoveries remove a civilian vehicle that has been motionless for 120 s away from a red light (as SUMO's time-to-teleport does), or a vehicle squeezing aside for an ambulance in a narrow lane. They are counted, never hidden.</div>`;
+    ${row('Pull-aside manoeuvres (narrow roads)', S.base.stats.removed.aside, S.emx.stats.removed.aside, x => x.toFixed(0))}
+    ${row('Wait-for cycles (deadlocks) detected', ...st('deadlocks'), x => x.toFixed(0))}
+    ${row('…of which unresolved', ...st('deadlockUnresolved'), x => x.toFixed(0))}
+    ${row('Position corrections (overlap guard)', ...st('guard'), x => x.toFixed(0))}
+    </table><div class="note">Vehicle conservation: generated = active + completed + removed. Existing ${cb.generated} = ${cb.active} + ${cb.completed} + ${cb.removed} ${cb.ok ? '✓' : '✗'} · EmergX ${ce.generated} = ${ce.active} + ${ce.completed} + ${ce.removed} ${ce.ok ? '✓' : '✗'}. Vehicles are never deleted to relieve congestion: gridlock persists until it clears physically (pull-aside into roadside space on undivided roads only). Removal (SUMO-style teleport) exists only as a flagged diagnostic mode.</div>`;
   line($('#cAmb'), [{ data: A(sb, x => x.amb), color: COL.base }, { data: A(se, x => x.amb), color: COL.emx }], { yMax: 60 });
   line($('#cCiv'), [{ data: A(sb, x => x.civ), color: COL.base }, { data: A(se, x => x.civ), color: COL.emx }]);
   line($('#cQ'), [{ data: A(sb, x => x.q), color: COL.base }, { data: A(se, x => x.q), color: COL.emx }]);
@@ -243,28 +274,32 @@ function pLog() {
 
 // ───────────── interaction ─────────────
 function updPlay() { $('#btnPlay').textContent = S.playing ? '⏸' : '▶'; }
-$('#btnPlay').onclick = () => { S.playing = !S.playing; updPlay(); };
+$('#btnPlay').onclick = () => { if (S.show) { setSpeed(S.show.speed); S.show = null; } S.playing = !S.playing; updPlay(); };
 $('#btnStep').onclick = () => { if (S.busy) return; for (let i = 0; i < 1 / DT; i++) stepBoth(); renderPanels(true); };
 $('#btnNext').onclick = nextEvent; $('#loadingStop').onclick = () => { S.cancel = true; };
 $('#btnRestart').onclick = () => { S.seed = +$('#seed').value || 42; build(); };
 $('#speeds').innerHTML = SPEEDS.map(s => `<button data-s="${s}" class="${s === S.speed ? 'on' : ''}">${s}×</button>`).join('');
-$$('#speeds button').forEach(b => b.onclick = () => { S.speed = +b.dataset.s; $$('#speeds button').forEach(x => x.classList.toggle('on', x === b)); });
+$$('#speeds button').forEach(b => b.onclick = () => { S.show = null; S.speed = +b.dataset.s; $$('#speeds button').forEach(x => x.classList.toggle('on', x === b)); });
 $$('#viewSeg button').forEach(b => b.onclick = () => { S.view = b.dataset.v; $$('#viewSeg button').forEach(x => x.classList.toggle('on', x === b)); $('#stage').className = 'stage' + (S.view === 'split' ? '' : ' only-' + S.view); requestAnimationFrame(() => views.forEach(([, R]) => R.resize())); });
-$('#btnFollow').onclick = () => { S.follow = !S.follow; $('#btnFollow').classList.toggle('on', S.follow); };
+function updFollow() { for (const [k, R] of views) $(`.vfollow[data-v="${k}"]`).classList.toggle('on', R.follow); S.follow = views.every(([, R]) => R.follow); $('#btnFollow').classList.toggle('on', S.follow); }
+$('#btnFollow').onclick = () => { const on = !views.every(([, R]) => R.follow); for (const [, R] of views) R.follow = on; updFollow(); };
+$$('.vfollow').forEach(b => b.onclick = e => { e.stopPropagation(); const R = views.find(([k]) => k === b.dataset.v)[1]; R.follow = !R.follow; if (S.linked) for (const [, R2] of views) R2.follow = R.follow; updFollow(); });
+$('#btnLink').onclick = () => { S.linked = !S.linked; $('#btnLink').classList.toggle('on', S.linked); if (S.linked) { const A = views[0][1], B = views[1][1]; B.cam.x = A.cam.x; B.cam.y = A.cam.y; B.cam.z = A.cam.z; B.follow = A.follow; updFollow(); } };
 $('#btnLayers').onclick = () => { $('#layersPop').hidden = !$('#layersPop').hidden; };
 $$('#layersPop input').forEach(i => i.onchange = () => views.forEach(([, R]) => R.opts[i.dataset.l] = i.checked));
 $$('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; $$('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('.tabpane').forEach(p => p.hidden = p.id !== 't-' + S.tab); renderPanels(true); });
 for (const [k, R, el] of views) {
   const c = R.c; let drag = null;
-  c.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx: R.cam.x, cy: R.cam.y, moved: 0 }; c.setPointerCapture(e.pointerId); });
-  c.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = 1; if (S.follow) { S.follow = false; $('#btnFollow').classList.remove('on'); } } for (const [, R2] of views) { R2.cam.x = drag.cx - dx / R.cam.z; R2.cam.y = drag.cy - dy / R.cam.z; } });
+  const targets = () => S.linked ? views.map(v => v[1]) : [R];
+  c.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cams: targets().map(T => [T, T.cam.x, T.cam.y]), moved: 0 }; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4 && !drag.moved) { drag.moved = 1; for (const [T] of drag.cams) T.follow = false; updFollow(); } if (drag.moved) for (const [T, cx, cy] of drag.cams) { T.cam.x = cx - dx / R.cam.z; T.cam.y = cy - dy / R.cam.z; } });
   c.addEventListener('pointerup', e => { if (drag && !drag.moved && S.base) { const r = c.getBoundingClientRect(); const hit = R.pick(S[k], e.clientX - r.left, e.clientY - r.top); S.sel = hit ? { ...hit, world: k } : null; if (hit) { S.tab = 'inspect'; $$('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === 'inspect')); $$('.tabpane').forEach(p => p.hidden = p.id !== 't-inspect'); } pInspect(); } drag = null; });
-  c.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(-e.deltaY * .0015); const r = c.getBoundingClientRect(); const [wx, wy] = R.toWorld(e.clientX - r.left, e.clientY - r.top); for (const [, R2] of views) { R2.cam.z = Math.max(.08, Math.min(14, R.cam.z * f)); if (!S.follow) { R2.cam.x = wx - (e.clientX - r.left - R.W / 2) / R2.cam.z; R2.cam.y = wy - (e.clientY - r.top - R.H / 2) / R2.cam.z; } } }, { passive: false });
-  c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(); const [wx, wy] = R.toWorld(e.clientX - r.left, e.clientY - r.top); for (const [, R2] of views) { R2.cam.x = wx; R2.cam.y = wy; R2.cam.z = Math.min(14, R.cam.z * 1.6); } });
+  c.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(-e.deltaY * .0015); const r = c.getBoundingClientRect(); const [wx, wy] = R.toWorld(e.clientX - r.left, e.clientY - r.top); const z = Math.max(.08, Math.min(14, R.cam.z * f)); for (const R2 of targets()) { R2.cam.z = z; if (!R2.follow) { R2.cam.x = wx - (e.clientX - r.left - R.W / 2) / z; R2.cam.y = wy - (e.clientY - r.top - R.H / 2) / z; } } }, { passive: false });
+  c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(); const [wx, wy] = R.toWorld(e.clientX - r.left, e.clientY - r.top); for (const R2 of targets()) { R2.follow = false; R2.cam.x = wx; R2.cam.y = wy; R2.cam.z = Math.min(14, R.cam.z * 1.6); } updFollow(); });
   void el;
 }
 addEventListener('resize', () => views.forEach(([, R]) => R.resize()));
-addEventListener('keydown', e => { if (e.target.matches('input,select,textarea')) return; if (e.code === 'Space') { e.preventDefault(); $('#btnPlay').click(); } else if (e.key === 'n') nextEvent(); else if (e.key === 'Escape') S.cancel = true; else if (e.key === 'f') $('#btnFollow').click(); else if (/^[1-8]$/.test(e.key)) $$('#speeds button')[+e.key - 1]?.click(); });
+addEventListener('keydown', e => { if (e.target.matches('input,select,textarea')) return; if (e.code === 'Space') { e.preventDefault(); $('#btnPlay').click(); } else if (e.key === 'n') nextEvent(); else if (e.key === 'Escape') S.cancel = true; else if (e.key === 'l') $('#btnLink').click(); else if (e.key === 'f') $('#btnFollow').click(); else if (/^[1-8]$/.test(e.key)) $$('#speeds button')[+e.key - 1]?.click(); });
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, 3500); }
 
 // scenario selector
@@ -360,7 +395,7 @@ function pageBatch() {
     $('#bAblOut').innerHTML = '<div class="note">Running 14 × 5,000 journeys…</div>';
     const opt = { area: $('#bArea').value, traffic: $('#bTraffic').value, path: $('#bPath').value };
     const { result: a } = await work('ablation', { n: 5000, seed: +$('#bSeed').value, opt });
-    $('#bAblOut').innerHTML = `<h3>Ablation: each intervention on its own (median paired change)</h3><table><tr><th>Intervention</th><th>Call → arrival</th><th>Call → definitive care</th></tr>${Object.entries(a).map(([k, v]) => `<tr><td><b>${k}</b> ${esc(INTERVENTIONS[k])}</td><td class="n ${v.response < -1 ? 'pos' : v.response > 1 ? 'neg' : 'mut'}">${(v.response / 60).toFixed(2)} min</td><td class="n ${v.definitive < -1 ? 'pos' : v.definitive > 1 ? 'neg' : 'mut'}">${(v.definitive / 60).toFixed(2)} min</td></tr>`).join('')}</table><div class="note">Positive values mean the intervention made that metric slower (e.g. A’s data-entry overhead can outweigh its gain). Mechanisms that act only in the micro twin (e.g. C capability matching, N fleet positioning) show ≈0 here.</div>`;
+    $('#bAblOut').innerHTML = `<h3>Ablation: each intervention on its own (median paired change)</h3><table><tr><th>Intervention</th><th>Call → arrival</th><th>Call → definitive care</th></tr>${Object.entries(a).map(([k, v]) => `<tr><td><b>${k}</b> ${esc(INTERVENTIONS[k])}</td>${v.unsupported ? '<td class="mut" colspan="2">not modelled in batch — see the micro twin</td></tr>' : `<td class="n ${v.response < -1 ? 'pos' : v.response > 1 ? 'neg' : 'mut'}">${(v.response / 60).toFixed(2)} min</td><td class="n ${v.definitive < -1 ? 'pos' : v.definitive > 1 ? 'neg' : 'mut'}">${(v.definitive / 60).toFixed(2)} min</td></tr>`}`).join('')}</table><div class="note">Positive values mean the intervention made that metric slower (e.g. A’s data-entry overhead can outweigh its gain). C (capability matching) and N (fleet positioning) act only in the micro twin and are marked unsupported here, not shown as zero.</div>`;
   };
 }
 
@@ -443,7 +478,7 @@ function pageMethods() {
   <li>Intervention effect sizes are <b>assumed</b> (no EmergX deployment data exist). Results show mechanisms and plausible ranges, not proven benefits.</li>
   <li>No mortality or lives-saved estimates are made; time-to-care is not converted into outcomes.</li>
   <li>Demand inflows are set so peak volume/capacity ≈ 0.9 under four-phase split signals; link counts are needed for proper calibration.</li>
-  <li>Gridlock recovery removes vehicles stuck for 120 s (counted and shown), as SUMO does; frequent recoveries indicate over-saturation.</li>
+  <li>No vehicle is ever deleted to relieve congestion. On undivided roads a stopped civilian may pull into roadside space (driveway / shoulder) for an ambulance or to break a head-on standoff (assumed behaviour, counted). Wait-for cycles are detected and reported; teleport removal exists only as a flagged diagnostic mode.</li>
   <li>The batch engine does not simulate individual vehicles; some micro-only mechanisms (C, N) show no effect there.</li>
   <li>Saturation-flow and speed–flow validation of the micro model against Indian data is pending.</li></ul>
   <h2>Documentation</h2><p>Full documents in the project repository: SIMULATION_ARCHITECTURE.md, INDIAN_TRAFFIC_RESEARCH.md, SIMULATION_EVIDENCE_MAP.md, SIMULATION_CALIBRATION.md, SIMULATION_VALIDATION.md, SIMULATION_LIMITATIONS.md, SCENARIO_GENERATION.md, PERFORMANCE_BENCHMARKS.md, SIMULATION_TEST_REPORT.md, plus JSON registries (traffic, emergency, interventions, scenarios).</p>

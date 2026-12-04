@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03",
+ "generated": "2026-12-04",
  "sources": {
   "JDA-CMP-2026": {
    "title": "Comprehensive Mobility Plan for Jaipur City, draft report (JDA, Feb 2026); RITES primary survey 2025, Tables 2.22-2.23",
@@ -72,6 +72,11 @@
   "PJMS-LAHORE": {
    "title": "Observational study of vehicles giving space to ambulances before/after media campaign (Pakistan; non-Indian comparator)",
    "url": "https://pjms.org.pk/index.php/pjms/article/download/18832/8830/109421"
+  },
+  "INDO-HCM-2017": {
+   "title": "Indian Highway Capacity Manual (Indo-HCM), CSIR-Central Road Research Institute, 2017 — Chapter 6 Signalized Intersections, Eq. 6.2 unit base saturation flow",
+   "url": null,
+   "note": "Standard document; equation verified via secondary reproduction (Sushmitha & Ravishankar, IET ITS 2020, doi:10.1049/iet-its.2019.0470)"
   },
   "IRC-93": {
    "title": "IRC:93 Guidelines on Design and Installation of Road Traffic Signals (Indian Roads Congress)",
@@ -399,6 +404,10 @@
     "fire": [
      8.5,
      2.5
+    ],
+    "feederVeh": [
+     2.9,
+     1.4
     ]
    },
    "units": "m",
@@ -433,7 +442,8 @@
     "ambBLS": 1.4,
     "bikeResponder": 1.8,
     "police": 1.6,
-    "fire": 0.8
+    "fire": 0.8,
+    "feederVeh": 1
    },
    "units": "m/s²",
    "source": "BOKARE-2017",
@@ -467,7 +477,8 @@
     "ambBLS": 2.3,
     "bikeResponder": 2.5,
     "police": 2.2,
-    "fire": 1.5
+    "fire": 1.5,
+    "feederVeh": 2
    },
    "units": "m/s²",
    "source": "SINGH-MUMBAI",
@@ -557,6 +568,10 @@
     ],
     "fire": [
      14,
+     1.2
+    ],
+    "feederVeh": [
+     9,
      1.2
     ]
    },
@@ -649,6 +664,10 @@
     "fire": [
      1,
      0.2
+    ],
+    "feederVeh": [
+     0.8,
+     0.3
     ]
    },
    "units": "s",
@@ -683,7 +702,8 @@
     "ambBLS": 1.2,
     "bikeResponder": 0.7,
     "police": 1.2,
-    "fire": 1.5
+    "fire": 1.5,
+    "feederVeh": 0.9
    },
    "units": "m",
    "source": "VSE-2026",
@@ -774,6 +794,10 @@
     "fire": [
      0.5,
      0.01
+    ],
+    "feederVeh": [
+     0.3,
+     0.01
     ]
    },
    "units": "m (per side, halved between pair)",
@@ -808,7 +832,8 @@
     "ambBLS": 1,
     "bikeResponder": 1.4,
     "police": 0.9,
-    "fire": 0.5
+    "fire": 0.5,
+    "feederVeh": 0.7
    },
    "units": "m/s",
    "source": "BUDHKAR-2017",
@@ -842,7 +867,8 @@
     "ambBLS": 0.9,
     "bikeResponder": 1,
     "police": 0.5,
-    "fire": 0.4
+    "fire": 0.4,
+    "feederVeh": 0.4
    },
    "units": "0–1 weight",
    "source": "BISWAS-2017",
@@ -876,7 +902,8 @@
     "ambBLS": 0.1,
     "bikeResponder": 0,
     "police": 0.3,
-    "fire": 0.3
+    "fire": 0.3,
+    "feederVeh": 0.15
    },
    "units": "0–1 weight",
    "source": "BUDHKAR-2017",
@@ -927,6 +954,26 @@
    "calib": "Start-up lost time 1.02–1.64 s with red countdown timer vs 2.78–3.16 s without",
    "unc": "—",
    "cls": "observed"
+  },
+  {
+   "id": "T.cal.sat",
+   "name": "Queue-discharge calibration multipliers (applied to T, s0, lateral clearance c0/k, acceleration)",
+   "value": {
+    "T": 0.7,
+    "s0": 0.6,
+    "c0": 1,
+    "ck": 1,
+    "a": 1.25
+   },
+   "units": "multiplier",
+   "source": "INDO-HCM-2017",
+   "geo": "India (23 signalised intersections, 8 cities; not Jaipur)",
+   "n": "23 intersections",
+   "period": "~2012–2016",
+   "quality": "National manual",
+   "calib": "Grid search so simulated saturated discharge on 7–10.5 m approaches matches USF0 = 1140 − 60w PCU/h/m (630 below 7 m, 500 above 10.5 m). Before: mean 0.60 of USF0 (0.51–0.75); after: ≈0.88. Start-up delay (observed) left unchanged.",
+   "unc": "Residual −10 to −15 % mean; per-approach 0.8–1.2",
+   "cls": "fitted"
   },
   {
    "id": "T.startup.notimer",

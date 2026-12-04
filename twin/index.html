@@ -25,7 +25,8 @@
   <div class="clock"><span id="clock">18:15:00</span><small id="simT">t = 0:00</small><small id="lag" class="lag" hidden>CPU-limited</small></div>
   <div class="tb-group">
     <div class="seg" id="viewSeg" role="group" aria-label="View"><button data-v="split" class="on">Split</button><button data-v="base">Existing</button><button data-v="emx">EmergX</button></div>
-    <button id="btnFollow" class="toggle on" title="Camera follows the ambulance (F)">◎ Follow</button>
+    <button id="btnFollow" class="toggle on" title="Both maps follow their own ambulance (F)">◎ Follow</button>
+    <button id="btnLink" class="toggle" title="Link the two maps: panning / zooming one moves the other (L)">🔗 Link views</button>
     <button id="btnLayers" class="ghost" title="Layers">☰ Layers</button>
   </div>
 </header>
@@ -49,11 +50,11 @@
 <main>
   <section id="m-twin" class="module">
     <div class="stage" id="stage">
-      <div class="vp" id="vpB"><canvas></canvas>
+      <div class="vp" id="vpB"><canvas></canvas><button class="vfollow on" data-v="base" title="This map follows the existing-system ambulance">◎ Follow ambulance</button>
         <div class="hud"><div class="tag base">EXISTING SYSTEM</div><div class="race"><b data-k="resp">—</b><span data-k="stage">—</span></div><div class="sub" data-k="sub"></div></div>
         <div class="why" data-k="why"></div>
       </div>
-      <div class="vp" id="vpE"><canvas></canvas>
+      <div class="vp" id="vpE"><canvas></canvas><button class="vfollow on" data-v="emx" title="This map follows the EmergX ambulance">◎ Follow ambulance</button>
         <div class="hud"><div class="tag emx">EMERGX</div><div class="race"><b data-k="resp">—</b><span data-k="stage">—</span></div><div class="sub" data-k="sub"></div></div>
         <div class="why" data-k="why"></div>
       </div>

@@ -20,6 +20,7 @@ export const SOURCES = {
   'MODI-2018': { title: 'Modi et al. (2018) Public awareness of EMS in Maharashtra, Cureus 10(9):e3309 (n=1,220 survey)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6239430/' },
   'IITH-TCS-2025': { title: 'Ghosh & Deori, A study of traffic management solutions and emergency vehicle response times in India (IIT Hyderabad; Hyderabad field observation)', url: 'https://dl.designresearchsociety.org/cgi/viewcontent.cgi?article=1008&context=servdes' },
   'PJMS-LAHORE': { title: 'Observational study of vehicles giving space to ambulances before/after media campaign (Pakistan; non-Indian comparator)', url: 'https://pjms.org.pk/index.php/pjms/article/download/18832/8830/109421' },
+  'INDO-HCM-2017': { title: 'Indian Highway Capacity Manual (Indo-HCM), CSIR-Central Road Research Institute, 2017 — Chapter 6 Signalized Intersections, Eq. 6.2 unit base saturation flow', url: null, note: 'Standard document; equation verified via secondary reproduction (Sushmitha & Ravishankar, IET ITS 2020, doi:10.1049/iet-its.2019.0470)' },
   'IRC-93': { title: 'IRC:93 Guidelines on Design and Installation of Road Traffic Signals (Indian Roads Congress)', url: null, note: 'Standard document; URL not verified in this session' },
   'IRC-106': { title: 'IRC:106 Guidelines for Capacity of Urban Roads in Plain Areas (lane widths, PCU)', url: null, note: 'Standard document; URL not verified in this session' },
   'AIS-125': { title: 'AIS-125 (Part 1) National Ambulance Code — ambulance types B/C/D and construction requirements', url: null, note: 'Standard document; URL not verified in this session' },
@@ -77,6 +78,8 @@ add('T.reaction', 'Driver perception–reaction time (lognormal)', { type: 'logn
   'BISWAS-2017', { geo: 'New Delhi signalized intersections', n: '3 intersections', period: '~2015', quality: 'Peer-reviewed', calib: 'Average τ = 1.14 s used by the study; spread ASSUMED', unc: 'sigma assumed', cls: 'fitted' });
 add('T.startup', 'Green-onset start delay of queue leader (with countdown timer)', { type: 'lognormal', median: 1.1, sigma: .4, min: .3, max: 4 }, 's',
   'BISWAS-2017', { geo: 'New Delhi', n: '3 approaches before/after', period: '~2015', quality: 'Peer-reviewed', calib: 'Start-up lost time 1.02–1.64 s with red countdown timer vs 2.78–3.16 s without', unc: '—', cls: 'observed' });
+add('T.cal.sat', 'Queue-discharge calibration multipliers (applied to T, s0, lateral clearance c0/k, acceleration)', { T: .7, s0: .6, c0: 1, ck: 1, a: 1.25 }, 'multiplier',
+  'INDO-HCM-2017', { geo: 'India (23 signalised intersections, 8 cities; not Jaipur)', n: '23 intersections', period: '~2012–2016', quality: 'National manual', calib: 'Grid search so simulated saturated discharge on 7–10.5 m approaches matches USF0 = 1140 − 60w PCU/h/m (630 below 7 m, 500 above 10.5 m). Before: mean 0.60 of USF0 (0.51–0.75); after: ≈0.88. Start-up delay (observed) left unchanged.', unc: 'Residual −10 to −15 % mean; per-approach 0.8–1.2', cls: 'fitted' });
 add('T.startup.notimer', 'Green-onset start delay without countdown timer', { type: 'lognormal', median: 2.6, sigma: .35, min: .8, max: 6 }, 's',
   'BISWAS-2017', { geo: 'New Delhi', n: '3 approaches', period: '~2015', quality: 'Peer-reviewed', calib: '2.78–3.16 s observed', unc: '—', cls: 'observed' });
 
@@ -146,6 +149,9 @@ add('E.stabilize', 'Stabilisation before movement (lognormal median)', { trauma:
 add('E.rescue', 'Entrapment extrication after rescue unit arrival', { type: 'lognormal', median: 900, sigma: .45, min: 240, max: 3600 }, 's', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: '—', unc: 'High', cls: 'assumed' });
 add('E.load', 'Loading patient into ambulance', { type: 'lognormal', median: 75, sigma: .35, min: 20, max: 400 }, 's', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: '—', unc: 'High', cls: 'assumed' });
 add('E.hosp.select', 'Hospital selection after loading (no decision support)', { type: 'lognormal', median: 100, sigma: .6, min: 15, max: 900 }, 's', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: 'Includes phone calls to identify a receiving facility', unc: 'High', cls: 'assumed' });
+add('E.hack.delay', 'Hospital notification → acknowledgement communication delay', { type: 'lognormal', median: 60, sigma: .7, min: 10, max: 900 }, 's', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: 'Phone / app round trip to ED in-charge; no Indian measurement acquired', unc: 'High', cls: 'assumed' });
+add('E.hack.timeout', 'No acknowledgement within this time = no response', { type: 'fixed', value: 300 }, 's', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: 'Operational convention', unc: '—', cls: 'assumed' });
+add('E.hack.reject', 'Probability a notified ED declines (base / when saturated)', { base: .03, busy: .25 }, 'probability', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: 'Ambulance diversion / refusal is reported in Indian media but no rate is published', unc: 'High', cls: 'assumed' });
 add('E.prenotify.base', 'Probability the existing system pre-notifies the hospital', { type: 'fixed', value: .3 }, 'probability', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: 'Ad-hoc crew phone calls; no audited rate acquired', unc: 'High', cls: 'assumed' });
 add('E.handover', 'Hospital handover duration (lognormal)', { type: 'lognormal', median: 600, sigma: .5, min: 120, max: 3600 }, 's', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: 'v1 default 12 min mean', unc: 'High', cls: 'assumed' });
 add('E.ed.external', 'External ambulance arrivals to each hospital ED', { district: 4, tertiary: 7, private: 2, chc: 1.5, phc: .5 }, 'arrivals/h', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: 'Background load that creates handover queues', unc: 'High', cls: 'assumed' });
@@ -188,6 +194,11 @@ add('X.E.route', 'Predictive routing: travel-time multiplier in congestion', { t
 add('X.H.sig', 'Signal priority: residual fraction of per-signal delay', { type: 'uniform', min: .25, max: .55 }, 'x', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Hypothesis', calib: 'Truncation after minimum green + pedestrian clearance limits the gain (micro twin)', unc: '—', cls: 'assumed' });
 add('X.D.dist', 'Location-aware dispatch: distance multiplier when a nearer unit exists', { type: 'uniform', min: .7, max: .95 }, 'x', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Hypothesis', calib: 'Applies only when ≥2 units are free (probability from fleet utilisation)', unc: '—', cls: 'assumed' });
 
+add('E.feeder.load', 'Feeder vehicle: securing the patient on the stretcher sidecar', { type: 'lognormal', median: 120, sigma: .4 }, 's', 'EMERGX-PRIOR', { geo: '—', n: '—', period: '—', quality: 'Assumption', calib: '—', unc: 'High', cls: 'assumed' });
+// Feeder patient-carrying vehicle (motorcycle with stretcher sidecar, "bike ambulance"). It is NOT the solo motorcycle first
+// responder: it is wider, heavier and slower (carrying a supine patient). ASSUMED dynamics; no Indian trajectory data found.
+const FEEDER_VEH = { 'T.dims': [2.9, 1.4], 'T.accel': 1.0, 'T.decel': 2.0, 'T.v0': [9.0, 1.2], 'T.T': [.8, .3], 'T.s0': .9, 'T.latclear': [.3, .01], 'T.latspeed': .7, 'T.filter': .4, 'T.lanecomp': .15 };
+for (const p of R) if (p.value && typeof p.value === 'object' && 'bikeResponder' in p.value) p.value.feederVeh = FEEDER_VEH[p.id] ?? p.value.bikeResponder;
 export const PARAMS = R;
 const byId = new Map(R.map(p => [p.id, p]));
 export const used = new Set();

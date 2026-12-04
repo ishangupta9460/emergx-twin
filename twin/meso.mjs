@@ -105,8 +105,12 @@ export function runBatch({ n = 1000, seed = 7, ivs = {}, opt = {}, onProgress } 
   return out;
 }
 function hist(a, w = 240) { const bins = new Array(30).fill(0); for (const v of a) bins[Math.min(29, Math.floor(v / w))]++; return { w, bins }; } // 30 bins: 4-min (to 2 h) or 10-min (to 5 h)
+// Shared intervention support spec: which interventions each engine represents. The batch (journey) engine has no
+// mechanism for C (capability-matched hospital choice beyond the pathway) or N (pre-event fleet positioning), so they are
+// reported as UNSUPPORTED rather than as a zero effect.
+export const BATCH_SUPPORT = { A: 1, B: 1, C: 0, D: 1, E: 1, F: 1, G: 1, H: 1, I: 1, J: 1, K: 1, L: 1, M: 1, N: 0 };
 export function ablation({ n = 5000, seed = 7, opt = {} } = {}) {
-  const res = {}; for (const k of 'ABCDEFGHIJKLMN') { const r = runBatch({ n, seed, ivs: { [k]: true }, opt }); res[k] = { response: r.metrics.response.diff.median, definitive: r.metrics.definitive.diff.median }; }
+  const res = {}; for (const k of 'ABCDEFGHIJKLMN') { if (!BATCH_SUPPORT[k]) { res[k] = { unsupported: true }; continue; } const r = runBatch({ n, seed, ivs: { [k]: true }, opt }); res[k] = { response: r.metrics.response.diff.median, definitive: r.metrics.definitive.diff.median }; }
   return res;
 }
 // validation against published aggregates (baseline arm only)
