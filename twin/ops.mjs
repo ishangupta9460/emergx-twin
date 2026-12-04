@@ -29,6 +29,7 @@ export const INTERVENTIONS = {
   A: 'Structured emergency reporting', B: 'Duplicate detection & verification', C: 'Ambulance capability matching', D: 'Location-aware resource dispatch', E: 'Predictive traffic routing',
   F: 'Last-mile accessibility intelligence', G: 'Advance entrance & extraction information', H: 'Authorised safe signal priority', I: 'Hospital capability & readiness matching',
   J: 'Advance hospital notification', K: 'Referral coordination', L: 'Structured digital passport', M: 'Readiness intelligence', N: 'Demand prediction & fleet positioning',
+  O: 'Emergency yield beacon at signals',
 };
 export const PATHWAYS = {
   trauma: { label: 'Road trauma', need: 'trauma', als: 1 }, cardiac: { label: 'Suspected heart attack (STEMI)', need: 'pci', als: 1 }, arrest: { label: 'Cardiac arrest', need: 'ed', als: 1 },
@@ -185,13 +186,32 @@ function attribute(w, net, m, veh, label) {
     if (seg && seg.cat === cause && w.t - seg.t1 < 3) { seg.t1 = w.t; seg.lost += lost; }
     else { if (seg && seg.lost > 3) m.del.push({ ...seg, dur: seg.lost, why: segWhy(seg) }); m.driveSeg = { cat: cause, t0: w.t, t1: w.t, lost, x: veh.x, y: veh.y, leg: label, link: net.links[veh.link].name, entity: veh.lead >= 0 ? `${CLS[vehOf(w, veh.lead)?.cls]?.label ?? 'vehicle'} #${veh.lead}` : veh.con }; }
   }
-  // signal priority requests (EmergX H)
-  if (on(w, 'H') && !veh.jn) {
+  // emergency yield beacon (EmergX O): connected signal heads within 150 m of the siren flash a yield cue and log a camera-fine
+  // waiver for that approach, so front-row drivers no longer hesitate to edge past the stop line (traffic.mjs, redHesitant)
+  if (on(w, 'O') && veh.siren && !veh.jn) {
     let dist = L.len - veh.s, lid = L.id, k = veh.ri;
-    for (let hop = 0; hop < 3 && dist < 260; hop++) {
+    for (let hop = 0; hop < 3 && dist < 150; hop++) {
       const node = net.nodes[net.links[lid].to];
-      if (node.kind === 'signal') { const i = node.approaches.indexOf(lid); if (i >= 0) w.sig[node.id].req = { i, veh: veh.id }; break; }
-      k++; lid = veh.route[k]; if (lid === undefined) break; dist += net.links[lid].len;
+      if (node.kind === 'signal') { const s = w.sig[node.id]; if (s.beacon !== w.t) { if (!(s.beacon > w.t - 5)) log(w, 'signal', `Yield beacon on at ${node.name}`, { node: node.id, emergx: true, quiet: 1 }); s.beacon = w.t; } break; }
+      k++; lid = veh.route?.[k]; if (lid === undefined) break; dist += net.links[lid].len;
+    }
+  }
+  // signal priority requests (EmergX H)
+  // Downstream-first flush: if the link beyond that signal is a standing queue at the NEXT signal on the route (≥ 4 vehicles
+  // below 1 m/s within 160 m of its stop line), request green there too, so that queue discharges before the ambulance
+  // reaches it instead of the ambulance being released onto a full link (green with nowhere to go). Same safeguards
+  // (minimum green, pedestrian clearance, 35 s hold cap) apply at both signals.
+  if (on(w, 'H') && !veh.jn) {
+    let dist = L.len - veh.s, lid = L.id, k = veh.ri, first = null;
+    for (let hop = 0; hop < 6 && dist < (first ? first.d + 600 : 260); hop++) {
+      const node = net.nodes[net.links[lid].to];
+      if (node.kind === 'signal') {
+        const i = node.approaches.indexOf(lid), s = w.sig[node.id];
+        if (i < 0) break;
+        if (!first) { s.req = { i, veh: veh.id }; first = { d: dist }; }
+        else { if (s.qlen[i] >= 4) { if (!s.req) { if (!(s.flushT > w.t - 30)) log(w, 'signal', `Downstream flush requested at ${node.name} (queue of ${s.qlen[i]} on the ambulance's onward link)`, { node: node.id, emergx: true, quiet: 1 }); s.flushT = w.t; s.req = { i, veh: veh.id, flush: 1 }; } } break; }
+      }
+      k++; lid = veh.route?.[k]; if (lid === undefined) break; dist += net.links[lid].len;
     }
   }
 }

@@ -51,7 +51,8 @@ export function makeVehicle(w, cls, link, s, lat, extra = {}, key) {
     oi: 0, ranRed: 0, redCross: 0, yt2: undefined, startT: undefined, gone: 0, keep: 0, parked: 0, slowZone: 0, stopWhy: '', stuckT: 0, idleT: 0, teleported: 0, blockT: 0, qWhy: '', unit: null, hold: 0, aside: 0, dl: 0,
     // declared up front (not added later) so every vehicle keeps one hidden class
     latPrev: lat, enterT: -1e9, latInfo: null, yEnc: null, yLast: null, asideGo: null, asideLat: null, rejoin: 0, redOk: null, redRunPend: null,
-    parkedAtScene: 0, plannedCost: 0, rerouteT: 0, target: null,
+    parkedAtScene: 0, plannedCost: 0, rerouteT: 0, target: null, nose: null,
+    rlvd: civ && ukey(w.seed, 'rlvd', key ?? id) < P('T.yield.rlvd').value, // will not cross a red stop line for a siren (camera fine)
   };
   for (const k in extra) v[k] = extra[k]; // keep one hidden class for all vehicles (hot loop performance)
   v.v = extra.v ?? Math.min(v.v0 * speedFactor(w, getNet(w.env).links[link]) * .6, 12);
@@ -297,7 +298,11 @@ function buildOcc(w, net) {
     const L = net.links[o.link];
     if (!L.divided) { const T = net.links[L.twin]; (obs[T.id] ??= []).push({ s0: T.len - o.s1, s1: T.len - o.s0, l0: -o.l1, l1: -o.l0, o }); }
   }
-  return { link, jn, xin, obs, sirens, nodeOf: net.nodeOf ??= net.links.map(l => l.to) };
+  // wrong-side intruders: vehicles of an undivided road whose footprint reaches into the opposing half, mirrored into the
+  // opposing link's coordinates (s0..s1 = rear..front as seen there, lat from that link's centre line)
+  const intr = new Array(net.links.length);
+  for (const a of link) if (a) for (const o of a) { const L = net.links[o.link]; if (L.divided || o.lat - o.W / 2 >= 0) continue; const T = net.links[L.twin]; (intr[T.id] ??= []).push({ s0: T.len - o.s, s1: T.len - o.s + o.L, lat: -o.lat, W: o.W, o }); }
+  return { link, jn, xin, obs, sirens, intr, nodeOf: net.nodeOf ??= net.links.map(l => l.to) };
 }
 
 // ───────────────────────── leader search ─────────────────────────
@@ -309,7 +314,7 @@ function leaderAt(w, net, occ, v, lat, look, out) {
   if (arr) for (let j = v.oi + 1; j < arr.length; j++) {
     const o = arr[j]; if (arr.mr[j] - v.s > Math.min(look, gap)) break;
     const d = o.s - o.L - v.s; if (d >= gap || d > look) continue;
-    if (overlapsBand(lat, v.W, o.lat, o.W, clr(v, o))) { gap = d; vl = o.v; kind = 'veh'; id = o.id; lo = o; }
+    if (overlapsBand(lat, v.W, o.lat, o.W, clr(v, o)) || o.nose !== null && d >= 0 && overlapsBand(lat, v.W, o.nose, o.W, .1)) { gap = d; vl = o.v; kind = 'veh'; id = o.id; lo = o; } // a nosing-in merger is a leader for the band it signals
   }
   if (!L.divided) { const T = net.links[L.twin], ta = occ.link[L.twin]; if (ta) for (let j = ta.length - 1; j >= 0; j--) { const o = ta[j], sf = T.len - o.s, d = sf - v.s; if (d < -o.L) continue; if (d > Math.min(look, gap)) break; if (d >= 0 && overlapsBand(lat, v.W, -o.lat, o.W, clr(v, o)) && d < gap) { gap = d; vl = -o.v; kind = 'oncoming'; id = o.id; } } }
   const ob = occ.obs[v.link]; if (ob) for (const o of ob) { const d = o.s0 - v.s; if (d < -1 - v.L || d > gap) continue; const oc = (o.l0 + o.l1) / 2, ow = o.l1 - o.l0; if (overlapsBand(lat, v.W, oc, ow, Math.min(v.c0, .12 + v.ck * v.v * 3.6))) { if (o.s1 < v.s - v.L) continue; /* static obstacles: drivers creep past with ~10 cm at walking speed */ gap = Math.max(d, 0); vl = 0; kind = o.o.kind; id = o.o.id; } }
@@ -327,6 +332,7 @@ function downstream(w, net, occ, v, out) {
   if (jl) for (const o of jl) if (o.jn.to === to) { const d = rem + plen - (o.jn.len - o.jn.s) - o.L; if (d >= 0 && d < gap && Math.abs(o.jn.lat1 - v.mv.lat1) < (o.W + v.W) / 2 + .3) { gap = d; vl = o.v; kind = 'veh'; id = o.id; } }
   const arr = occ.link[to]; if (arr) for (let j = 0; j < arr.length; j++) { const o = arr[j]; if (rem + plen + arr.mr[j] > gap) break; const d = rem + plen + o.s - o.L; if (d < gap && Math.abs(o.lat - v.mv.lat1) < (o.W + v.W) / 2 + .35) { gap = d; vl = o.v; kind = 'veh'; id = o.id; } }
   const xp = occ.xin[to]; if (xp) for (const q of xp) { const d = rem + plen + q.s - 1.6; if (d < gap && Math.abs(q.lat - v.mv.lat1) < v.W / 2 + .8) { gap = d; vl = 0; kind = 'ped'; id = q.p.id; } }
+  const ix = occ.intr[to]; if (ix) for (const q of ix) { const d = rem + plen + q.s0; if (d < gap && Math.abs(q.lat - v.mv.lat1) < (q.W + v.W) / 2 + .3) { gap = Math.max(d, 0); vl = -q.o.v; kind = 'oncoming'; id = q.o.id; } }
   const ob = occ.obs[to]; if (ob) for (const o of ob) { const d = rem + plen + o.s0; if (d < gap && overlapsBand(v.mv.lat1, v.W, (o.l0 + o.l1) / 2, o.l1 - o.l0, .3)) { gap = d; vl = 0; kind = o.o.kind; id = o.o.id; } }
   if (gap < out.gap) { out.gap = gap; out.vl = vl; out.kind = kind; out.id = id; out.lo = null; }
   return gap;
@@ -373,7 +379,8 @@ function enterJunction(w, net, v, overflow, occ) {
   if (occ) {
     const node = L.to, est = Math.hypot(...[0, 1].map(k => linkPos(net, O.id, 0, v.mv.lat1)[k] - linkPos(net, L.id, L.len, v.lat)[k])) * 1.1;
     const others = (occ.jn[node] ?? []).filter(o => o !== v && o.jn && o.jn.to === O.id && Math.abs((o.jn.len - o.jn.s) - est) < Math.max(o.L, v.L) + 2);
-    const ok = lat => others.every(o => Math.abs(o.jn.lat1 - lat) >= (o.W + v.W) / 2 + .3);
+    const ix = (occ.intr[O.id] ?? []).filter(q => q.s0 < v.L + est + 3);
+    const ok = lat => others.every(o => Math.abs(o.jn.lat1 - lat) >= (o.W + v.W) / 2 + .3) && ix.every(q => Math.abs(q.lat - lat) >= (q.W + v.W) / 2 + .3);
     if (!ok(v.mv.lat1)) { let best = null; for (let c = v.W / 2 + .2; c <= O.width - v.W / 2 - .2 + 1e-9; c += .25) if (ok(c) && (best == null || Math.abs(c - v.mv.lat1) < Math.abs(best - v.mv.lat1))) best = c; if (best != null) v.mv.lat1 = best; }
   }
   const p0 = linkPos(net, L.id, L.len, v.lat), p3 = linkPos(net, O.id, 0, v.mv.lat1);
@@ -393,6 +400,7 @@ function exitBlocked(occ, v) {
   const arr = occ.link[v.mv.to]; if (!arr) return false;
   const lat1 = v.mv.lat1;
   for (let j = 0; j < arr.length; j++) { const o = arr[j]; if (arr.mr[j] > v.L + 2) break; if (o.s - o.L > v.L + 2) continue; if (o.v < 1 && Math.abs(o.lat - lat1) < (o.W + v.W) / 2 + .2) return true; }
+  for (const q of occ.intr[v.mv.to] ?? []) if (q.s0 < v.L + 2 && Math.abs(q.lat - lat1) < (q.W + v.W) / 2 + .2) return true;
   for (const o of occ.jn[occ.nodeOf[v.link]] ?? []) if (o.jn.to === v.mv.to && o.v < .5 && Math.abs(o.jn.lat1 - v.mv.lat1) < (o.W + v.W) / 2 + .2) return true;
   return false;
 }
@@ -481,6 +489,7 @@ export function stepTraffic(w) {
       const jl = occ.jn[L.to] ?? [];
       for (const o of jl) if (o !== v && o.jn.to === v.jn.to) { const ro = o.jn.len - o.jn.s, d = rem - ro - o.L; if ((d >= 0 || ro < rem) && Math.max(d, 0) < tmp.gap && Math.abs(o.jn.lat1 - v.jn.lat1) < (o.W + v.W) / 2 + .25) { tmp.gap = Math.max(d, 0); tmp.vl = o.v; tmp.kind = 'veh'; tmp.id = o.id; } }
       const arr = occ.link[v.jn.to]; if (arr) for (let j = 0; j < arr.length; j++) { const o = arr[j]; if (rem + arr.mr[j] > tmp.gap) break; const d = rem + o.s - o.L; if (d < tmp.gap && Math.abs(o.lat - v.jn.lat1) < (o.W + v.W) / 2 + .3) { tmp.gap = d; tmp.vl = o.v; tmp.kind = 'veh'; tmp.id = o.id; } }
+      const ix = occ.intr[v.jn.to]; if (ix) for (const q of ix) { const d = rem + q.s0; if (d < tmp.gap && Math.abs(q.lat - v.jn.lat1) < (q.W + v.W) / 2 + .25) { tmp.gap = Math.max(d, 0); tmp.vl = -q.o.v; tmp.kind = 'oncoming'; tmp.id = q.o.id; } }
       const xp = occ.xin[v.jn.to]; if (xp) for (const q of xp) { const d = rem + q.s - 1.6; if (d < tmp.gap && d > -1 && Math.abs(q.lat - v.jn.lat1) < v.W / 2 + .8) { tmp.gap = Math.max(0, d); tmp.vl = 0; tmp.kind = 'ped'; tmp.id = q.p.id; } }
       v.acc = idm(v, Math.min(v0, v.jn.t === 'through' ? v0 : 7, v.jn.slow ?? Infinity), tmp.gap, tmp.vl);
       v.lead = tmp.id; v.leadKind = tmp.kind; v.con = tmp.kind === 'ped' ? 'pedestrian in path' : tmp.kind ? 'following' : 'turning';
@@ -512,7 +521,7 @@ export function stepTraffic(w) {
     if (v.mv && v.mv.to >= 0 && toEnd < 120) {
       const why = entryBlock(w, net, occ, v);
       if (why) {
-        const stopAt = (net.nodes[L.to].kind === 'signal' || net.nodes[L.to].kind === 'rail') ? toEnd - 6 + v.enc : toEnd - .3;
+        const stopAt = why === 'red signal' && yieldCreep(w, v, L.to) ? toEnd - .5 : (net.nodes[L.to].kind === 'signal' || net.nodes[L.to].kind === 'rail') ? toEnd - 6 + v.enc : toEnd - .3;
         const a2 = idm(v, v0, Math.max(stopAt, 0), 0);
         if (stopAt > -.5 && a2 < acc) { acc = a2; con = why; v.leadKind = why === 'red signal' || why === 'railway gate' ? 'signal' : 'hold'; v.lead = -1; } // 'hold' (exit blocked / giving way / yielding): followers may still steer round
       } else v.yt2 = undefined;
@@ -610,12 +619,22 @@ function busStop(w, v, L, take) {
     return;
   }
 }
+// o shares v's current band but not its length (bumper-to-bumper ahead or behind): a purely lateral move cannot make the
+// footprints overlap, and the longitudinal gap to it is already governed by car-following. Such a vehicle is no reason to
+// refuse a sideways move (otherwise a packed column of two-wheelers at the kerb never leaves it).
+function inLine(v, o) { return Math.abs(o.lat - v.lat) < (o.W + v.W) / 2 && (o.s - o.L >= v.s + .05 || v.s - v.L >= o.s + .05); }
 function sideFree(w, net, occ, v, nl) {
   const arr = occ.link[v.link]; if (!arr) return true;
   const L = net.links[v.link], edge = v.asideGo || v.rejoin ? L.width + v.W / 2 + .25 : L.width - v.W / 2 + .05;
   if (nl < (L.divided ? v.W / 2 + .05 : -net.links[L.twin].width + v.W / 2) || nl > edge) return false;
+  if (!L.divided && nl - v.W / 2 < 0) { // own footprint in the opposing half: the opposing carriageway's vehicles, mirrored
+    const T = net.links[L.twin], ta = occ.link[L.twin];
+    if (ta) for (const o of ta) { const f = T.len - o.s; if (f > v.s + .5 || f + o.L < v.s - v.L - .5 || o.jn) continue; const after = Math.abs(nl + o.lat), need = (v.W + o.W) / 2 + .15; if (after < need && after < Math.abs(v.lat + o.lat)) return false; }
+  }
+  const ix = occ.intr[v.link]; if (ix) for (const q of ix) { if (q.s0 > v.s + .5 || q.s1 < v.s - v.L - .5) continue; const after = Math.abs(nl - q.lat), need = (v.W + q.W) / 2 + .15; if (after < need && after < Math.abs(v.lat - q.lat)) return false; }
   return !around(arr, v, v.s - v.L - .5, v.s + .5, o => {
     if (o.s - o.L > v.s + .5 || o.s < v.s - v.L - .5) return false;
+    if (nl - v.W / 2 >= 0 && inLine(v, o)) return false; // within the own half only: no easier exits into oncoming traffic
     const before = Math.abs(v.lat - o.lat), after = Math.abs(nl - o.lat), need = (v.W + o.W) / 2 + .15;
     return after < need && after < before;
   });
@@ -639,7 +658,9 @@ function lateral(w, net, occ, v) {
   if (hi < lo) { v.tLat = (lo + hi) / 2; return; }
   // blocked behind a slow/stopped obstruction: look across the whole carriageway for a way round (merging past a crash, parked car)
   // a siren vehicle scans the whole carriageway for the corridor civilians are opening; others look near their position
-  const reach = v.siren ? hi - lo : Math.max(.6, v.latV * 1.6) * (v.v < 4 && v.qWhy && v.qWhy !== 'signal' && v.qWhy !== 'veh' && v.qWhy !== 'ped' ? 3 : 1);
+  const reach0 = v.siren ? hi - lo : Math.max(.6, v.latV * 1.6) * (v.v < 4 && v.qWhy && v.qWhy !== 'signal' && v.qWhy !== 'veh' && v.qWhy !== 'ped' ? 3 : 1);
+  // impatience / yielding: a stuck or yielding driver scans further across its OWN half (the opposing half keeps reach0)
+  const reach = v.siren ? reach0 : Math.max(v.ys === 2 ? 3 : 0, reach0 * (v.idleT > 15 ? 4 : v.idleT > 5 ? 2 : 1));
   const tmp = { gap: 0, vl: 0, kind: '', id: -1 };
   const look = Math.max(40, v.v * 4.5);
   let best = v.lat, bestScore = -Infinity, curScore = -Infinity, tgtScore = -Infinity, rejWhy = '', rejAt = null;
@@ -647,14 +668,14 @@ function lateral(w, net, occ, v) {
   const ambLat = amb ? (amb.link === v.link && !amb.jn ? amb.lat : amb.jn ? amb.jn.lat1 : amb.mv?.lat1 ?? amb.lat) : 0;
   const staticBlock = v.v < 3 && (v.qWhy && !['veh', 'oncoming', 'ped', 'signal', 'hold'].includes(v.qWhy));
   // legal upstream space ends at the stop line while the own approach is red / the gate is closed
-  const nd = net.nodes[L.to], stopCap = (nd.kind === 'signal' || nd.kind === 'rail') && toEnd < 150 && v.mv && !v.emerg && sigState(w, nd.id, L.id) === 'R' ? Math.max(0, toEnd - 6 + v.enc) : Infinity;
+  const nd = net.nodes[L.to], stopCap = (nd.kind === 'signal' || nd.kind === 'rail') && toEnd < 150 && v.mv && !v.emerg && sigState(w, nd.id, L.id) === 'R' ? Math.max(0, yieldCreep(w, v, nd.id) ? toEnd - .5 : toEnd - 6 + v.enc) : Infinity;
   const queued = v.v < .3;
-  const noOpp = !L.divided && !v.emerg && (toEnd < 30 + v.v * 4 || stopCap < Infinity);
+  const noOpp = !L.divided && !v.emerg && (toEnd < 30 + v.v * 4 || stopCap < Infinity || toEnd < 150 && (v.qWhy === 'signal' || v.qWhy === 'hold')); // a queue held by the junction ahead: the opposing half leads only to its mouth
   // a siren vehicle holds its (offside) line while the vehicle ahead is reacting / moving left, instead of undertaking it;
   // undertaking on the left stays possible as a last resort once it is close (< 15 m)
   let holdLine = false; if (v.siren) { leaderAt(w, net, occ, v, v.lat, look, tmp); holdLine = !!tmp.lo && (tmp.lo.ys === 1 || tmp.lo.ys === 2) && tmp.gap > 15; }
   const cands = [v.lat]; if (Math.abs(v.tLat - v.lat) > .05 && v.tLat >= lo && v.tLat <= hi) cands.push(v.tLat);
-  for (let c = Math.max(lo, v.lat - reach); c <= Math.min(hi, v.lat + reach) + 1e-6; c += v.W > 1.2 ? .7 : .5) if (Math.abs(c - v.lat) >= .2) cands.push(c);
+  for (let c = Math.max(lo, v.lat - reach); c <= Math.min(hi, v.lat + reach) + 1e-6; c += v.W > 1.2 ? .7 : .5) if (Math.abs(c - v.lat) >= .2 && (c - v.W / 2 >= 0 || Math.abs(c - v.lat) <= reach0 + 1e-6)) cands.push(c);
   for (const cc of cands) {
     leaderAt(w, net, occ, v, cc, look, tmp); if (tmp.gap > stopCap) { tmp.gap = stopCap; tmp.vl = 0; }
     const g = Math.min(tmp.gap, look) / look, gs = tmp.gap === Infinity ? 1 : Math.min(1, (tmp.gap + (tmp.vl > 0 ? tmp.vl * 3 : 0)) / look);
@@ -687,6 +708,9 @@ function lateral(w, net, occ, v) {
   // hysteresis: a new lateral position must beat staying put by a margin (prevents oscillation)
   if (best !== v.lat && bestScore < curScore + LAT_HYST && best !== v.tLat) best = v.lat;
   void tgtScore;
+  // nose-in: stuck behind a static obstruction and refused only by traffic beside / behind in the better band, the driver
+  // signals and edges its intention into that band; drivers approaching in it then stop behind it (leaderAt), the gap opens
+  v.nose = best === v.lat && staticBlock && !v.emerg && v.idleT > 5 && rejAt != null && /alongside|rear vehicle closing|claimed/.test(rejWhy) ? rejAt : null;
   v.tLat = best;
   v.latInfo = { t: w.t, from: +v.lat.toFixed(2), target: +best.toFixed(2), accepted: best !== v.lat, rejected: rejAt != null ? { at: +rejAt.toFixed(2), why: rejWhy } : null };
   if (amb && Math.abs(best - ambLat) < (v.W + amb.W) / 2) v.con = 'cannot yield (boxed in)';
@@ -709,10 +733,17 @@ function latSafe(w, net, occ, v, cc) {
   around(arr, v, sL, sF, o => {
     const oLo = Math.min(o.lat, o.tLat) - o.W / 2, oHi = Math.max(o.lat, o.tLat) + o.W / 2;
     if (oHi <= nLo || oLo >= nHi) return false; // outside the newly swept region (its claimed target included)
+    if (cc - v.W / 2 >= 0 && inLine(v, o) && Math.abs(o.tLat - o.lat) < .05) return false; // already ahead / behind in the own band, not moving across
     const front = o.s - o.L - v.s, rear = v.s - v.L - o.s;
     if (front < .5 && rear < .5) why = Math.abs(o.tLat - o.lat) > .05 ? `space claimed by #${o.id}` : `vehicle alongside (#${o.id})`;
     else if (front >= 0) { const need = v.s0 * .5 + Math.max(0, v.v * .5 + (v.v * v.v - o.v * o.v) / 8) + Math.max(0, v.v - o.v) * tMove; if (front < need) why = `front gap too short (#${o.id})`; }
-    else { const need = o.s0 * .5 + Math.max(0, o.v * .6 + (o.v * o.v - v.v * v.v) / 8) + Math.max(0, o.v - v.v) * tMove; if (rear < need) why = `rear vehicle closing (#${o.id})`; }
+    else {
+      // nose-in merge: the follower sees the merger as soon as its footprint enters the follower's band, so the closing
+      // that matters is up to that moment (not the whole, slow, standstill sideways creep), plus a comfortable stop (2.5 m/s²)
+      const tIn = Math.max(0, up ? oLo - (v.lat + v.W / 2) : (v.lat - v.W / 2) - oHi) / lv;
+      const need = o.s0 * .5 + Math.max(0, o.v * .6 + (o.v * o.v - v.v * v.v) / 5) + Math.max(0, o.v - v.v) * Math.min(tMove, tIn + 1);
+      if (rear < need) why = `rear vehicle closing (#${o.id})`;
+    }
     return !!why;
   });
   if (why) return why;
@@ -723,6 +754,7 @@ function latSafe(w, net, occ, v, cc) {
     if (o.s0 - v.s < v.s0 * .5 + v.v * .5 + v.v * v.v / 8 + v.v * tMove) return `obstruction ahead (${o.o.kind})`;
   }
   const xp = occ.xin[v.link]; if (xp) for (const q of xp) if (q.s > v.s - v.L - 1 && q.s < v.s + 4 + v.v * tMove && q.lat > nLo - .5 && q.lat < nHi + .5) return 'pedestrian';
+  const ix = occ.intr[v.link]; if (ix) for (const q of ix) if (q.s1 > v.s - v.L - 1 && q.s0 < sF + q.o.v * tMove && q.lat + q.W / 2 > nLo && q.lat - q.W / 2 < nHi) return `wrong-side vehicle (#${q.o.id})`;
   if (!L.divided && nLo < 0) {
     const T = net.links[L.twin], ta = occ.link[L.twin]; if (ta) for (const o of ta) { const d = T.len - o.s - v.s; if (d < -o.L - v.L) continue; if (-o.lat + o.W / 2 > nLo && d / (o.v + v.v + .1) < tMove + 6) return `oncoming traffic (#${o.id})`; }
   }
@@ -740,13 +772,22 @@ function sideClear(net, occ, v) {
 // outcomes are counted once per encounter: detected, late, attempted (willing after reaction), declined (unwilling),
 // spaceCreated (only after the civilian physically cleared the siren's band by its own move), blocked (willing but no
 // feasible manoeuvre for 3 s), passed (the siren passed it), released (encounter closed, any reason), superseded.
-export const ENC_KEYS = ['detected', 'late', 'attempted', 'declined', 'notBlocking', 'spaceCreated', 'blocked', 'passed', 'released', 'superseded'];
+export const ENC_KEYS = ['detected', 'late', 'attempted', 'declined', 'notBlocking', 'spaceCreated', 'blocked', 'cameraHesitant', 'passed', 'released', 'superseded'];
 function sirenPathDist(net, a, v) {
   if (a.jn) return a.jn.to === v.link ? (a.jn.len - a.jn.s) + v.s - v.L : null;
   if (a.link === v.link) return a.s - a.L < v.s ? Math.max(0, v.s - v.L - a.s) : null;
   const nx = a.mv ? a.mv.to : a.route?.[a.ri + 1];
   if (nx === v.link) return net.links[a.link].len - a.s + (a.mv?.plen ?? 14) + v.s - v.L;
   return null;
+}
+// A driver yielding to a siren while held at a red signal may edge past the stop line onto the crossing apron (up to the
+// junction edge, never into the box) to open space behind it — unless it fears a red-light-camera fine (v.rlvd) and no
+// EmergX yield beacon (intervention O) is lit at that junction. Pedestrians on the apron still stop it (leader search).
+function yieldCreep(w, v, nodeId) {
+  if (v.ys !== 2 || v.emerg) return false;
+  const s = w.sig[nodeId]; if (!s || s.mode === 'rail') return false;
+  if (v.rlvd && !(s.beacon >= w.t - 1)) { if (v.yEnc && !v.yEnc.cam && v.leadKind === 'signal') { v.yEnc.cam = 1; const E = encStats(w); E.cameraHesitant = (E.cameraHesitant ?? 0) + 1; } return false; } // counted once, front row only
+  return true;
 }
 const encStats = w => w.stats.enc ??= Object.fromEntries(ENC_KEYS.map(k => [k, 0]));
 function closeEnc(w, v, why) {
@@ -837,6 +878,7 @@ function detectDeadlock(w, net) {
     const freed = members.find(m => !m.emerg && pullAside(w, net, m, 'deadlock resolution', 20));
     if (w.stats.recoveryEvents.length < 500) w.stats.recoveryEvents.push({ t: w.t, text: `Wait-for cycle of ${members.length} vehicles detected${freed ? ` — #${freed.id} pulled aside` : ' — UNRESOLVED (persists)'}` });
     if (!freed) w.stats.deadlockUnresolved++;
+    const L0 = net.links[members[0].link], dl = (w.stats.dlList ??= []); if (dl.length < 200) dl.push({ t: w.t, ids: members.map(m => m.id), freed: freed?.id ?? null, x: members[0].x, y: members[0].y, road: L0.name ?? 'link ' + L0.id, kind: members.some(m => m.leadKind === 'oncoming') ? 'head-on standoff' : 'queue loop' });
   }
 }
 

@@ -39,6 +39,18 @@ test('1b real red phase: a queued motorcycle filters into upstream space beside 
   void front;
 });
 
+test('1k crash in the kerb lane: a queued column behind it (two-wheelers bumper to bumper) merges into the flowing lanes', () => {
+  const W = fixtureWorlds(IV);
+  obstacle2(W, { link: 0, s0: 160, s1: 167, l0: 7, l1: 10.5, kind: 'crash' });
+  // the column as observed at t = 5:20 in jaipur-peak-accident seed 42 (link 6): ~0.4 m bumper gaps, lat 9.2-9.9
+  const col = [['suv', 159.4, 9.24], ['scooter', 154.4, 9.38], ['suv', 151.9, 9.38], ['moto', 146.9, 9.57], ['scooter', 144.5, 9.6], ['moto', 142.3, 9.75], ['scooter', 139.9, 9.91]];
+  const F = col.map(([c, s, lat], i) => put2(W, c, 0, s, lat, { v: 0, latT: 0 }, 'kc' + i));
+  // flowing traffic in the inner lanes
+  for (let i = 0; i < 6; i++) put2(W, i % 2 ? 'hatch' : 'moto', 0, 60 + i * 18, 2 + (i % 3) * 1.6, { v: 5 }, 'fl' + i);
+  ok(checked(W, 90));
+  for (const pr of F) for (const f of pr) assert.ok(f.s - f.L > 167, `#${f.id} ${f.cls} got past the crash (s ${f.s.toFixed(1)}, lat ${f.lat.toFixed(2)}, ${f.con}, ${JSON.stringify(f.latInfo?.rejected)})`);
+});
+
 test('1c queue discharge after green starts front to rear', () => {
   const W = fixtureWorlds(IV); const L0 = W.net.links[0];
   both(W, w => forceRed(w, W.net, 0, 25));
@@ -180,6 +192,20 @@ test('2d junction: the ambulance waits at red for crossing traffic and a pedestr
   ok(checked(W, 30, () => { if (enteredAt == null && A[0].jn) enteredAt = W.base.t; }));
   assert.ok(xClearAt != null && enteredAt != null && enteredAt > xClearAt - 1, `entered (${enteredAt}) only after the crossing car cleared (${xClearAt})`);
   both(W, w => assert.equal(w.stats.sirenRedCross, 1, 'counted once, at actual entry'));
+});
+
+test('2h red signal: a yielding front-row driver edges onto the crossing apron (never into the box); a camera-fearing one stays at the stop line unless the EmergX yield beacon (O) is lit', () => {
+  const W = fixtureWorlds(IV); const L0 = W.net.links[0];
+  both(W, w => forceRed(w, W.net, 0, 200));
+  const brave = put2(W, 'hatch', 0, L0.len - 6.5, 2, { willYield: true, late: false, aware: 120, rlvd: false, route: [0, 2] }, 'b');
+  const shy = put2(W, 'hatch', 0, L0.len - 6.5, 6, { willYield: true, late: false, aware: 120, rlvd: true, route: [0, 2] }, 's');
+  put2(W, 'ambulance', 0, L0.len - 60, 4, { siren: 1, stopUntil: 1e9 }, 'a');
+  const beacon = w => { w.sig[1].beacon = w.t; }; // EmergX world only: what ops sets when intervention O is on
+  ok(checked(W, 20, () => beacon(W.emx), { identical: false }));
+  for (const b of brave) assert.ok(b.s > L0.len - 6.5 + 3 && b.s <= L0.len, `edged onto the apron (s ${b.s.toFixed(1)} of ${L0.len.toFixed(1)})`);
+  assert.ok(shy[0].s < L0.len - 6 + shy[0].enc + .3, 'Baseline: camera-fearing driver held at the stop line');
+  assert.ok(shy[1].s > L0.len - 6.5 + 3, 'EmergX with the beacon: the same driver edges forward');
+  assert.equal(enc(W.base).cameraHesitant, 1); assert.equal(enc(W.emx).cameraHesitant ?? 0, 0);
 });
 
 test('2e civilian on the next link detects the siren on the ambulance\'s projected path; turning away releases it', () => {

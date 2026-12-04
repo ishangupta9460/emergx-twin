@@ -64,7 +64,9 @@ td.n{font-family:ui-monospace,Consolas,monospace;text-align:right;white-space:no
 .toast.event{font-size:15px;font-weight:600;background:#7c2d12;border-color:#fb923c;max-width:80vw}
 .toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);background:#0c4a6e;border:1px solid #0ea5e9;padding:8px 14px;border-radius:10px;font-size:13px;z-index:40}
 .md{max-width:980px;line-height:1.6;font-size:14px}.md code{background:#1e293b;padding:1px 5px;border-radius:4px}
-@media(max-width:1280px){:root{--side:340px}.brand{min-width:auto}.brand small{display:none}.speeds button:nth-child(n+7){display:none}}
+#scnSel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1700px){.top{gap:8px}.brand{min-width:auto}.brand small{display:none}#scnSel{max-width:220px}.lbl{display:none}.speeds button:nth-child(-n+2),.speeds button:nth-child(7){display:none}}
+@media(max-width:1280px){:root{--side:340px}#scnSel{max-width:170px}.speeds button:nth-child(n+7){display:none}}
 @media(max-width:980px){:root{--side:0px}.side{display:none}.stage{flex-direction:column}#btnLayers,.legend{display:none}}
 
 .vfollow{position:absolute;left:10px;bottom:10px;z-index:3;font-size:12px;background:rgba(9,13,28,.82);backdrop-filter:blur(6px)}.vfollow.on{background:#0c4a6e;border-color:#0ea5e9;color:#e0f2fe}

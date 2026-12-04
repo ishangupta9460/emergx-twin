@@ -14,20 +14,20 @@
     <label class="sr" for="scnSel">Scenario</label>
     <select id="scnSel" title="Scenario"></select>
     <label class="seed" title="Random seed (common random numbers for both worlds)">seed <input id="seed" type="number" value="42" min="1" max="99999"></label>
-    <button id="btnRestart" class="ghost" title="Rebuild the paired worlds">↻ Rebuild</button>
+    <button id="btnRestart" class="ghost" title="Rebuild the paired worlds" aria-label="Rebuild">↻<span class="lbl"> Rebuild</span></button>
   </div>
   <div class="tb-group play">
     <button id="btnPlay" class="primary" title="Play / pause (Space)">▶</button>
     <button id="btnStep" title="Step 1 s">⏵︎1s</button>
-    <button id="btnNext" title="Run to the next milestone in either world (N)">⏭ next event</button>
+    <button id="btnNext" title="Run to the next milestone in either world (N)" aria-label="Next event">⏭<span class="lbl"> next event</span></button>
     <div class="speeds" id="speeds" role="group" aria-label="Playback speed"></div>
   </div>
   <div class="clock"><span id="clock">18:15:00</span><small id="simT">t = 0:00</small><small id="lag" class="lag" hidden>CPU-limited</small></div>
   <div class="tb-group">
     <div class="seg" id="viewSeg" role="group" aria-label="View"><button data-v="split" class="on">Split</button><button data-v="base">Existing</button><button data-v="emx">EmergX</button></div>
-    <button id="btnFollow" class="toggle on" title="Both maps follow their own ambulance (F)">◎ Follow</button>
-    <button id="btnLink" class="toggle" title="Link the two maps: panning / zooming one moves the other (L)">🔗 Link views</button>
-    <button id="btnLayers" class="ghost" title="Layers">☰ Layers</button>
+    <button id="btnFollow" class="toggle on" title="Both maps follow their own ambulance (F)" aria-label="Follow">◎<span class="lbl"> Follow</span></button>
+    <button id="btnLink" class="toggle" title="Link the two maps: panning / zooming one moves the other (L)" aria-label="Link views">🔗<span class="lbl"> Link views</span></button>
+    <button id="btnLayers" class="ghost" title="Layers" aria-label="Layers">☰<span class="lbl"> Layers</span></button>
   </div>
 </header>
 <div id="layersPop" class="pop" hidden>

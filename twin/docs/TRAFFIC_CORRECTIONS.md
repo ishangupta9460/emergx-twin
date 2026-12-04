@@ -269,3 +269,40 @@ Manual steps:
 - **Matrix coverage:**
   - 62 of 125 runs hit the 30-minute wall-clock cap and have no result. These include most dense-urban all-on runs and nearly all targeted E/F/H/N runs.
   - To complete them, the simulation needs to run faster, or the runs need a longer limit on a dedicated machine.
+
+## 9. Follow-up (live-inspection report, Jaipur seed 42 at 5:20)
+
+Each claim was reproduced headless before changing code.
+
+- **Packed kerb column beside empty lanes (confirmed).** Two-wheelers sat 150–255 s behind the crash with 50+ m of open road beside them. Two causes:
+  - A bike 0.3 m directly ahead was counted as "alongside", but a sideways move cannot hit it. This now applies within the own half only.
+  - A merge's rear-gap need assumed the follower ignores the merger for the whole ~30 s standstill creep. It now counts closing only until the nose enters the follower's band, plus a 2.5 m/s² stop.
+  - Test `1k` fails on the old engine and passes now.
+- **Nose-in negotiation.** A driver stuck behind a static obstruction for more than 5 s, refused only by traffic beside or behind it, signals its intended position. Approaching drivers in that band stop behind it, which opens the gap.
+- **Impatience.** After 5 s or 15 s stuck, a driver scans 2× or 4× further across its own half. A yielding driver scans at least 3 m.
+- **Wrong-side riders.** They are now visible to the other direction's sideways-move checks and junction-exit placement. This removed the overlaps found during the change.
+- **Opposing half closed for held queues.** It is no longer used within 150 m of a junction that is holding the queue.
+- **Red-signal yielding.** A yielding front-row driver may edge onto the crossing apron, up to the junction edge and never into the box. An ASSUMED 45 % (`T.yield.rlvd`, no measured Indian rate) refuse for fear of a red-light-camera fine.
+  - New EmergX intervention **O, emergency yield beacon**: connected signals within 150 m of the siren lift that fear.
+  - Test `2h` covers this.
+- **EmergX H downstream flush.** If the link beyond the next signal is a standing queue at the following signal (≥ 4 stopped vehicles), green is requested there too, under the same safeguards. Its effect on arrival time is not yet measured.
+- **Next event.**
+  - It still replays from 6 s before the event at 1×; the banner now says so.
+  - A second click during the replay moves on to the following event.
+  - The play/pause state and speed from before the click are restored.
+- **UI.**
+  - The header fits at 1350 px, with icon-only buttons below 1700 px.
+  - Validation, batch and replay charts redraw when shown or resized. They were blank if the run finished while you were on another page.
+  - Unresolved wait-for cycles are listed in the Traffic tab with Jump camera, and in the Inspector.
+- **Not changed.**
+  - Signal cycles stay at 124 s: major Indian junctions commonly run 120–180 s, and actuated mode already exists.
+  - The simulation is not moved to a Web Worker: physics cost, not rendering, limits speed.
+
+After the change (600 s, per world):
+
+| Scenario | Overlap samples | Guard corrections | Unresolved cycles |
+|---|---|---|---|
+| Jaipur | 0 | 1 | 0–3 |
+| junction-gridlock | 0 | 2 | 2 |
+
+All 67 tests pass.

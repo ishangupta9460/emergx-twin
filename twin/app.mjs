@@ -21,7 +21,7 @@ const IV_DESC = {
   F: 'Knows lane widths and parking: stages a 4-wheeler at the lane mouth and sends a bike responder in.', G: 'Shares gate, tower and lift details before arrival; speeds entry and extraction.',
   H: 'Requests priority at signals within 260 m; truncates conflicting green only after minimum green + pedestrian clearance; hold capped at 35 s.',
   I: 'Selects a hospital that can actually treat the pathway, using live bay status.', J: 'Pre-notifies the receiving team so handover and diagnostics start sooner.',
-  K: 'Coordinates referral acceptance when a transfer is needed.', L: 'Structured digital patient passport shortens handover.', M: 'Readiness checks cut equipment/fuel/crew problems at departure.', N: 'Moves ONE idle unit toward the predicted demand hotspot (no extra vehicles).',
+  K: 'Coordinates referral acceptance when a transfer is needed.', L: 'Structured digital patient passport shortens handover.', M: 'Readiness checks cut equipment/fuel/crew problems at departure.', O: 'Connected signal heads within 150 m of the siren flash a yield cue and log a red-light-camera fine waiver, so front-row drivers edge onto the crossing apron instead of freezing. Driver behaviour is otherwise identical in both worlds.', N: 'Moves ONE idle unit toward the predicted demand hotspot (no extra vehicles).',
 };
 const KEY_MS = ['callinit', 'assign', 'depart', 'arrive', 'contact', 'load', 'departh', 'arriveh', 'hoend', 'treat'];
 
@@ -76,7 +76,11 @@ const PRE_ROLL = 6, POST_ROLL = 5; // s of simulated time shown before / after t
 // seconds before it, centre both maps on the patient's mission and play the event at 1x, pausing just after it.
 async function nextEvent() {
   if (S.busy) { S.cancel = true; return; }
-  if (!S.base) return; S.busy = true; S.cancel = false; S.playing = false; S.show = null; updPlay();
+  if (!S.base) return;
+  // clicked again while an event is being replayed: that event counts as seen — finish it headless, then look further
+  let wasPlaying = S.playing;
+  if (S.show) { wasPlaying = S.show.wasPlaying; setSpeed(S.show.speed); const until = S.show.until; S.show = null; while (S.base.t < until - 1e-6) stepBoth(); }
+  S.busy = true; S.cancel = false; S.playing = false; updPlay();
   const nB = S.base.msN || 0, nE = S.emx.msN || 0, t0 = S.base.t, tLim = t0 + 3600;
   const start = { t: t0, b: structuredClone(S.base), e: structuredClone(S.emx) };
   const hit = () => (S.base.msN || 0) > nB || (S.emx.msN || 0) > nE;
@@ -99,9 +103,9 @@ async function nextEvent() {
     while (S.base.t < tPre - 1e-6) stepBoth();
     for (const [k, R] of views) { const p = focusPoint(S[k]); if (p) { R.cam.x = p[0]; R.cam.y = p[1]; R.cam.z = Math.max(R.cam.z, 2.6); } }
     const line = [...evE.map(l => 'EmergX: ' + l.text), ...evB.map(l => 'Existing: ' + l.text)].slice(0, 3).join(' · ');
-    banner(`${mmss(tHit)} — ${line}`);
+    banner(`Replaying from ${mmss(S.base.t)} at 1× — event at ${mmss(tHit)}: ${line}`);
     S.lastEvent = { t: tHit, text: line };
-    S.show = { until: tHit + POST_ROLL, speed: S.speed }; setSpeed(1); S.playing = true;
+    S.show = { until: tHit + POST_ROLL, speed: S.speed, wasPlaying }; setSpeed(1); S.playing = true;
   } finally { loading(false); S.busy = false; S.acc = 0; updPlay(); renderPanels(true); }
 }
 function setSpeed(v) { S.speed = v; $$('#speeds button').forEach(x => x.classList.toggle('on', +x.dataset.s === v)); }
@@ -114,7 +118,7 @@ function loop(now) {
   const dt = Math.min(.1, (now - (S.last || now)) / 1000); S.last = now;
   if (S.base && S.playing && !S.busy) {
     S.acc += dt * S.speed; const tEnd = performance.now() + 30; let n = 0;
-    while (S.acc >= DT) { stepBoth(); S.acc -= DT; n++; if (S.show && S.base.t >= S.show.until) { S.playing = false; setSpeed(S.show.speed); S.show = null; S.acc = 0; updPlay(); break; } if (performance.now() > tEnd) { if (S.acc > DT * 3) { S.acc = DT; S.lagUntil = now + 1500; } break; } }
+    while (S.acc >= DT) { stepBoth(); S.acc -= DT; n++; if (S.show && S.base.t >= S.show.until) { S.playing = S.show.wasPlaying; setSpeed(S.show.speed); S.show = null; S.acc = 0; updPlay(); break; } /* back to the speed and play / pause state of before the click */ if (performance.now() > tEnd) { if (S.acc > DT * 3) { S.acc = DT; S.lagUntil = now + 1500; } break; } }
   }
   // while seeking / running to a milestone, redraw twice a second so the CPU goes to stepping
   if (S.base && !(S.busy && now - (S.busyDraw ?? 0) < 500)) {
@@ -201,6 +205,20 @@ function pDelays() {
   bars($('#cDel'), cats.map(c => ({ label: c, base: tb[c] ?? 0, emx: te[c] ?? 0 })), { fmt: v => mmss(v) });
   $$('#t-delays .row').forEach(r => r.onclick = () => seek(+r.dataset.t));
 }
+// wait-for cycles still in place (members still flagged and present), per world, with camera jump / inspect
+function dlTable() {
+  const rows = [];
+  for (const [k, w, lab] of [['base', S.base, 'Existing'], ['emx', S.emx, 'EmergX']]) {
+    const by = new Map(w.veh.map(v => [v.id, v]));
+    for (const c of (w.stats.dlList ?? []).filter(c => !c.freed && c.ids.some(i => by.get(i)?.dl))) rows.push(`<tr><td>${lab}</td><td>${mmss(c.t)}</td><td>${esc(c.kind)} · ${c.ids.length} vehicles · ${esc(c.road)}</td><td><button class="small dlgo" data-w="${k}" data-x="${c.x}" data-y="${c.y}" data-id="${c.ids[0]}">Jump camera</button></td></tr>`);
+  }
+  return `<h3>Unresolved wait-for cycles now</h3>${rows.length ? `<table><tr><th>World</th><th>Since</th><th>What</th><th></th></tr>${rows.join('')}</table>` : '<div class="note">None at the moment.</div>'}`;
+}
+function jumpTo(k, x, y, id) {
+  for (const [kk, R] of views) if (kk === k || S.linked) { R.follow = false; R.cam.x = x; R.cam.y = y; R.cam.z = Math.max(R.cam.z, 4); }
+  updFollow(); if (S.view !== 'split' && S.view !== k) document.querySelector(`#viewSeg button[data-v="${k}"]`).click();
+  S.sel = { type: 'veh', id, world: k }; document.querySelector('.tabs button[data-t="inspect"]').click(); renderPanels(true);
+}
 function pTraffic() {
   const sb = S.base.series, se = S.emx.series, A = (s, f) => s.map(x => [x.t, f(x)]);
   const sum = w => worldSummary(w), b = sum(S.base), e = sum(S.emx);
@@ -227,12 +245,13 @@ function pTraffic() {
     ${row('…of which unresolved', ...st('deadlockUnresolved'), x => x.toFixed(0))}
     ${row('Position corrections (overlap guard)', ...st('guard'), x => x.toFixed(0))}
     ${row('…largest correction depth (m)', S.base.stats.guardMax ?? 0, S.emx.stats.guardMax ?? 0, x => x.toFixed(2))}
-    </table><div class="note">Vehicle conservation: generated = active + completed + removed. Existing ${cb.generated} = ${cb.active} + ${cb.completed} + ${cb.removed} ${cb.ok ? '✓' : '✗'} · EmergX ${ce.generated} = ${ce.active} + ${ce.completed} + ${ce.removed} ${ce.ok ? '✓' : '✗'}. Vehicles are never deleted to relieve congestion: gridlock persists until it clears physically (pull-aside into roadside space on undivided roads only). Removal (SUMO-style teleport) exists only as a flagged diagnostic mode.</div>`;
+    </table>${dlTable()}<div class="note">Vehicle conservation: generated = active + completed + removed. Existing ${cb.generated} = ${cb.active} + ${cb.completed} + ${cb.removed} ${cb.ok ? '✓' : '✗'} · EmergX ${ce.generated} = ${ce.active} + ${ce.completed} + ${ce.removed} ${ce.ok ? '✓' : '✗'}. Vehicles are never deleted to relieve congestion: gridlock persists until it clears physically (pull-aside into roadside space on undivided roads only). Removal (SUMO-style teleport) exists only as a flagged diagnostic mode.</div>`;
+  document.querySelectorAll('#t-traffic .dlgo').forEach(b => b.onclick = () => jumpTo(b.dataset.w, +b.dataset.x, +b.dataset.y, +b.dataset.id));
   line($('#cAmb'), [{ data: A(sb, x => x.amb), color: COL.base }, { data: A(se, x => x.amb), color: COL.emx }], { yMax: 60 });
   line($('#cCiv'), [{ data: A(sb, x => x.civ), color: COL.base }, { data: A(se, x => x.civ), color: COL.emx }]);
   line($('#cQ'), [{ data: A(sb, x => x.q), color: COL.base }, { data: A(se, x => x.q), color: COL.emx }]);
 }
-const ENC_LABEL = { detected: 'Drivers who perceived a siren', late: '…of which late recognisers', attempted: 'Willing drivers who tried to make room', declined: 'Drivers who declined (unwilling)', notBlocking: 'Perceived but not in the siren’s path', spaceCreated: 'Space verifiably created (counted once, after clearance)', blocked: 'Willing but physically blocked (boxed in)', passed: 'Ambulance passed the driver', released: 'Encounters closed', superseded: 'Switched to a nearer siren' };
+const ENC_LABEL = { detected: 'Drivers who perceived a siren', late: '…of which late recognisers', attempted: 'Willing drivers who tried to make room', declined: 'Drivers who declined (unwilling)', notBlocking: 'Perceived but not in the siren’s path', spaceCreated: 'Space verifiably created (counted once, after clearance)', blocked: 'Willing but physically blocked (boxed in)', cameraHesitant: 'Held at a red stop line by camera-fine fear', passed: 'Ambulance passed the driver', released: 'Encounters closed', superseded: 'Switched to a nearer siren' };
 function renderIV() {
   const keys = Object.keys(INTERVENTIONS);
   $('#t-iv').innerHTML = `<h2>EmergX interventions</h2><div class="note">Toggle mechanisms, then rebuild. The existing-system world never uses them. Effects are <b>hypotheses</b> with assumed magnitudes (see Evidence).</div>
@@ -254,8 +273,9 @@ function pInspect() {
     el.innerHTML = `<h2>${esc(CLS[v.cls].label)} #${v.id} <span class="mut small">(${s.world === 'base' ? 'existing' : 'EmergX'} world)</span></h2>` + kv([
       ['Road', esc(R.name)], ['State', esc(v.con)], ['Speed', `${(v.v * 3.6).toFixed(1)} km/h (desired ${(v.v0 * 3.6).toFixed(0)})`], ['Lateral position', `${v.lat.toFixed(2)} m from median (target ${v.tLat.toFixed(2)})`],
       ['Size', `${v.L.toFixed(1)} × ${v.W.toFixed(2)} m`], ['Time headway T', v.T.toFixed(2) + ' s'], ['Reaction time', v.rt.toFixed(2) + ' s'], ['Filtering propensity', v.filt.toFixed(2)], ['Lane compliance', v.comp.toFixed(2)],
-      ['Will yield to siren', v.emerg ? '—' : v.willYield ? 'yes' + (v.late ? ' (late)' : '') : 'no'], ['Siren awareness range', v.aware.toFixed(0) + ' m'], ['Red-light runner', v.redRun ? 'yes' : 'no'], ['Movement', v.jn ? `in junction (${v.jn.t})` : v.mv ? v.mv.t : '—'], ['Blocked by', v.leadKind ? `${esc(v.leadKind)} ${v.lead >= 0 ? '#' + v.lead : ''}${v.qWhy ? ` · queue reason: ${esc(v.qWhy)}` : ''} <span class="small mut">(yellow/orange line)</span>` : '—'], ['Stopped time', v.wait.toFixed(0) + ' s'],
+      ['Will yield to siren', v.emerg ? '—' : (v.willYield ? 'yes' + (v.late ? ' (late)' : '') : 'no') + (v.rlvd ? ' · will not cross a red stop line (camera fine) unless a yield beacon is lit' : '')], ['Siren awareness range', v.aware.toFixed(0) + ' m'], ['Red-light runner', v.redRun ? 'yes' : 'no'], ['Movement', v.jn ? `in junction (${v.jn.t})` : v.mv ? v.mv.t : '—'], ['Blocked by', v.leadKind ? `${esc(v.leadKind)} ${v.lead >= 0 ? '#' + v.lead : ''}${v.qWhy ? ` · queue reason: ${esc(v.qWhy)}` : ''} <span class="small mut">(yellow/orange line)</span>` : '—'], ['Stopped time', v.wait.toFixed(0) + ' s'],
       ['Lateral decision', v.latInfo ? `${mmss(v.latInfo.t)}: ${v.latInfo.accepted ? `moving ${v.latInfo.from.toFixed(2)} → ${v.latInfo.target.toFixed(2)} m (cyan box)` : 'stays'}${v.latInfo.rejected ? ` · rejected ${v.latInfo.rejected.at.toFixed(2)} m: ${esc(v.latInfo.rejected.why)} (red box)` : ''}` : '—'],
+      ['Wait-for cycle', v.dl ? `<b class="neg">member of a deadlock</b> — ${esc((w.stats.dlList ?? []).filter(c => c.ids.includes(v.id)).map(c => `${c.kind} detected ${mmss(c.t)} with #${c.ids.filter(i => i !== v.id).join(', #')}`).at(-1) ?? 'detected')}` : '—'],
       ['Manoeuvre', v.asideGo ? `pulling aside (${esc(v.asideGo.why)})` : v.aside ? 'in roadside space' : v.rejoin ? 'rejoining carriageway' : '—'],
       ['Siren encounter', v.yEnc ? `${['', 'perceived, reacting', 'making room', 'declined'][v.ys] ?? v.ys} · siren #${v.yAmb}${v.yEnc.blocking ? ' · in its path' : ''}${v.yEnc.space ? ' · space created' : ''}${v.yEnc.blocked ? ' · boxed in' : ''} <span class="small mut">(blue line)</span>` : v.yLast ? `last: ${v.yLast.space ? 'space created' : v.yLast.blocked ? 'boxed in' : 'no space needed/created'} · closed ${mmss(v.yLast.t1)} (${esc(v.yLast.why)})` : '—'],
     ]) + '<div class="note">Parameters drawn from the registry (T.dims, T.T, T.reaction, T.filter, T.lanecomp, T.yield.p…). See Evidence for sources.</div>';
@@ -317,12 +337,18 @@ function fillScenarioSelect() {
 $('#scnSel').onchange = () => { S.scn = byId($('#scnSel').value) ?? S.scn; build(); };
 
 // ───────────── module router ─────────────
-const rendered = {};
+const rendered = {}, redraw = {};
+// page charts are sized from their on-screen box: (re)draw them whenever their page is visible (a long batch run may finish
+// after the user navigated away, which used to leave 0×0, blank canvases) and on resize
+const curPage = () => (location.hash.slice(1) || 'twin').split('?')[0];
+function paint(m, f) { redraw[m] = f; if (curPage() === m) f(); }
+addEventListener('resize', () => redraw[curPage()]?.());
 function route() {
   const m = (location.hash.slice(1) || 'twin').split('?')[0];
   $$('.module').forEach(x => x.hidden = x.id !== 'm-' + m);
   $$('.rail a[data-m]').forEach(a => a.classList.toggle('on', a.dataset.m === m));
   if (m === 'twin') requestAnimationFrame(() => views.forEach(([, R]) => R.resize()));
+  else if (rendered[m]) requestAnimationFrame(() => redraw[m]?.());
   else if (!rendered[m]) { rendered[m] = 1; ({ scenarios: pageScenarios, batch: pageBatch, validation: pageValidation, replay: pageReplay, evidence: pageEvidence, methods: pageMethods })[m]?.(); }
   if (m !== 'twin') S.playing = false, updPlay();
 }
@@ -394,8 +420,8 @@ function pageBatch() {
       <div class="two" style="margin-top:12px"><div><h3>Call → arrival distribution (min)</h3><div class="key"><span><i style="background:var(--base)"></i>Existing</span><span><i style="background:var(--emx)"></i>EmergX</span></div><canvas class="chart tall" id="bH1"></canvas></div><div><h3>Call → definitive care (min)</h3><canvas class="chart tall" id="bH2"></canvas></div></div>
       <h3>Mean time per stage</h3><canvas class="chart tall" id="bSt" style="height:280px"></canvas>
       <div class="warn">These are model outputs under assumed intervention magnitudes (class “assumed” in Evidence). They estimate potential time changes, not lives saved, and are not validated against any EmergX deployment.</div>`;
-    histo($('#bH1'), r.metrics.response.hist, { marks: [{ x: 1200, label: '20 min', color: '#ef4444' }] }); histo($('#bH2'), r.metrics.definitive.hist);
-    bars($('#bSt'), Object.entries(r.stages).map(([k, v]) => ({ label: k, ...v })), { fmt: v => mmss(v) });
+    paint('batch', () => { histo($('#bH1'), r.metrics.response.hist, { marks: [{ x: 1200, label: '20 min', color: '#ef4444' }] }); histo($('#bH2'), r.metrics.definitive.hist);
+      bars($('#bSt'), Object.entries(r.stages).map(([k, v]) => ({ label: k, ...v })), { fmt: v => mmss(v) }); });
   };
   $('#bAbl').onclick = async () => {
     $('#bAblOut').innerHTML = '<div class="note">Running 14 × 5,000 journeys…</div>';
@@ -425,9 +451,9 @@ async function pageValidation() {
     <tr><td>Playback independence</td><td>Results identical at any playback speed (fixed 0.2 s step)</td><td class="pos">by construction + test</td></tr>
     <tr><td>Saturation flow (mixed traffic)</td><td>~2,900 veh/h/lane-equivalent at Indian signals (Kulakarni 2019: 8,842 veh/h, 3-lane approach)</td><td class="mut">not yet measured in the twin — see SIMULATION_VALIDATION.md</td></tr>
     <tr><td>Composition</td><td>Jaipur 16-h classified counts (JDA CMP 2026)</td><td class="pos">input (observed)</td></tr></table></div>`;
-  compare($('#v1'), v.assign.labels, v.assign.model, v.assign.observed);
-  compare($('#v2'), v.response.labels, v.response.model, v.response.observed);
-  compare($('#v3'), ['Urban ≤20 min', 'Rural ≤30 min'], [v.rjUrban.model, v.rjRural.model], [v.rjUrban.observed, v.rjRural.observed]);
+  paint('validation', () => { compare($('#v1'), v.assign.labels, v.assign.model, v.assign.observed);
+    compare($('#v2'), v.response.labels, v.response.model, v.response.observed);
+    compare($('#v3'), ['Urban ≤20 min', 'Rural ≤30 min'], [v.rjUrban.model, v.rjRural.model], [v.rjUrban.observed, v.rjRural.observed]); });
 }
 
 // ───────────── Case replay ─────────────
@@ -450,7 +476,7 @@ async function pageReplay() {
       <h3>Mode 3 · EmergX counterfactual (same draws, current intervention set)</h3><div class="note">Median call → arrival ${mins(rB.metrics.response.base.median)} → ${mins(rB.metrics.response.emx.median)} (paired median Δ ${(rB.metrics.response.diff.median / 60).toFixed(1)} min, 95% CI ${(rB.metrics.response.ci[0] / 60).toFixed(1)} to ${(rB.metrics.response.ci[1] / 60).toFixed(1)}). This is a model counterfactual, not a claim about what would have happened to this patient.</div>
       <div class="btnrow"><button id="rTwin" class="primary">Reconstruct a comparable journey in the micro twin</button></div></div>
     <div class="panel"><h2>Cases that cannot be replayed</h2><table><tr><th>Case</th><th>Type</th><th>Why not replayable</th></tr>${cases.filter(c => c.id !== 'TN-AUDIT-02').map(c => `<tr><td>${esc(c.id)}</td><td>${esc(c.type)}</td><td class="small">${esc(c.notes)}</td></tr>`).join('')}</table></div>`;
-  histo($('#rH'), rB.metrics.response.hist, { marks: [{ x: rec, label: 'recorded', color: '#ef4444' }] });
+  paint('replay', () => histo($('#rH'), rB.metrics.response.hist, { marks: [{ x: rec, label: 'recorded', color: '#ef4444' }] }));
   $('#rTwin').onclick = () => loadScenario({ ...generate(640, { env: 'semiurban', site: 'north', path: 'abdominal', hour: 8.85, traffic: 'moderate', weather: 'clear' }), id: 'replay-tn2', family: 'CUSTOM', title: 'Reconstruction: TN-AUDIT-02-like journey (semi-urban, 08:51)', desc: 'Comparable journey on a representative semi-urban network (not the real road network).' });
 }
 
