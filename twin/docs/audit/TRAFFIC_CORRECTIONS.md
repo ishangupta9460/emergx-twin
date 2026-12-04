@@ -145,7 +145,53 @@ The matrix covers:
 
 Each run uses the configured warm-up and a simulation horizon of 3600 s. A run stops early once both primary missions reach treatment, and is killed after 30 minutes of wall-clock time (recorded as `WALL_TIMEOUT`).
 
-Each row of the results gives the scenario, seed, mode, horizon, status (PASS / PARTIAL / HORIZON / FAIL / WALL_TIMEOUT), last milestone, the ambulance's blocking reason, encounter outcomes, red crossings, guard and overlap counts, civilian delay and speed, completed trips and the longest queue. The results are published as `docs/audit/SCENARIO_TEST_MATRIX.csv` and `regression-results.json` once the run completes.
+Each row of the results gives the scenario, seed, mode, horizon, status (PASS / PARTIAL / HORIZON / FAIL / WALL_TIMEOUT), last milestone, the ambulance's blocking reason, encounter outcomes, red crossings, guard and overlap counts, civilian delay and speed, completed trips and the longest queue. The results are published as `docs/audit/SCENARIO_TEST_MATRIX.csv` and `regression-results.json`.
+
+### Result (run finished 4 Dec 2026; 125 runs; 6 h wall clock)
+
+| Status | all-on | parity (none) | only-E/F/H/N | total |
+|---|---|---|---|---|
+| PASS | 0 | 3 | 0 | 3 |
+| PARTIAL (no defect blocks the run, but guard/overlap/cycle issues logged) | 0 | 25 | 0 | 25 |
+| HORIZON (3600 s reached, missions not finished) | 33 | 0 | 1 | 34 |
+| FAIL | 1 | 0 | 0 | 1 |
+| WALL_TIMEOUT (killed at 30 min) | 53 | 0 | 9 | 62 |
+
+What this shows, without softening:
+
+- **Half the matrix did not finish.**
+  - Urban all-on runs take 35–65 ms per step. A 3600 s horizon (18,000 steps) plus warm-up does not fit in 30 minutes of wall clock, so most dense-urban scenarios and nearly all targeted E/F/H/N runs are `WALL_TIMEOUT`. They have no result.
+  - The spec asked for 5400 s; 3600 s was already a cap.
+- **Parity holds.**
+  - All 28 parity runs (no interventions, 900 s) give identical Baseline and EmergX traffic.
+  - Every completed run conserves vehicles and shows 0 teleports.
+- **The only FAIL is not a traffic defect.** Generated scenario 101 logs an EmergX hospital pre-alert timestamp (`E:P:hack`) before the notify timestamp. This is a protocol-ordering bug.
+- **Residual physical defects are rare in most runs, but not everywhere.** Most runs log 0–14 guard corrections and 0–6 overlap samples per hour. The outliers are open defects:
+  - `highway-remote` seed 1, Baseline: 252 overlap samples (all while the crew works at the scene on the NH).
+  - `semi-railgate` seed 640, EmergX: 20 overlap samples.
+  - `semi-market` seed 640: 13 overlap samples in both worlds, and guard max 3.03 m.
+  - `highway-near-town` seed 1, EmergX: one guard correction of 21.67 m. This is a placement fault, not a gap-acceptance one.
+- **Wait-for cycles still occur.** There are 1–9 unresolved cycles per run. The worst is `semi-market` (parking both sides plus oncoming traffic).
+
+Paired scene arrival, in seconds after the call. These are the runs where at least one world reached the scene; "—" means it had not arrived by 3600 s.
+
+| Scenario | Seed | Baseline | EmergX |
+|---|---|---|---|
+| gully-cardiac | 1 / 640 | 646 / 689 | 119 / 120 |
+| heatwave | 1 / 42 / 640 | 1032 / 774 / 834 | 402 / — / 371 |
+| monsoon-night | 42 / 640 | — / — | 352 / 238 |
+| semi-railgate | 1 / 42 / 640 | 253 / 362 / — | 119 / 122 / 131 |
+| rural-snake | 1 / 42 / 640 | 348 / 562 / 559 | 227 / 384 / 282 |
+| hill-maternal | 1 / 42 / 640 | 297 / 277 / 260 | 303 / 287 / 269 |
+| fog-highway | 1 / 42 | 1037 / 1135 | — / 1575 |
+| highway-remote | 1 / 42 | 1096 / 767 | — / — |
+| gen-202 / gen-303 | | 206 / 225 | 239 / 132 |
+
+How the two worlds compare:
+
+- **EmergX is faster in most urban, semi-urban and rural runs.** On a single-lane hill road it is about 6–10 s slower, from its additional pre-dispatch steps.
+- **On the NH scenarios (`fog-highway`, `highway-remote`, `highway-near-town`, `highway-wrongside`), EmergX is slower or never arrives.** In `highway-near-town` and `highway-wrongside` neither world arrives within 3600 s; the ambulances are still "following" on the NH or town road.
+- **Highway traffic is the main remaining realism problem.** On these roads, ambulances queue behind civilian traffic for tens of minutes. This result should not be presented as an EmergX benefit.
 
 ## 6. Sensitivity of assumed siren-response thresholds
 
@@ -214,3 +260,12 @@ Manual steps:
 - **Real wait-for cycles remain:** a handful per 600 s in the gridlock scenarios, from two-wheelers already deep in the opposing half when their own queue closed up. They are reported as unresolved, with the vehicles left in place; nothing is deleted.
 - **EmergX can be slower:** in some scenarios its routing (E) or staging (N) sends the ambulance through denser traffic. Paired results in §5 are reported as they are.
 - **No calibration data:** none of the siren-response parameters are calibrated against observed Indian encounters, and §6 shows which ones matter.
+- **Open defects from the full matrix (§5):**
+  - Overlap bursts while the crew works at an NH scene (`highway-remote` s1: 252 samples).
+  - Market streets with parking on both sides (`semi-market`, `semi-railgate` s640: up to 20 samples; guard max 3 m).
+  - One 21.67 m guard correction at placement (`highway-near-town` s1, EmergX).
+  - Ambulances stuck behind NH traffic for the whole hour.
+  - A protocol-timestamp ordering bug in generated scenario 101.
+- **Matrix coverage:**
+  - 62 of 125 runs hit the 30-minute wall-clock cap and have no result. These include most dense-urban all-on runs and nearly all targeted E/F/H/N runs.
+  - To complete them, the simulation needs to run faster, or the runs need a longer limit on a dedicated machine.
