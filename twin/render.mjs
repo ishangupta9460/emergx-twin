@@ -110,6 +110,7 @@ export class Renderer {
       let h = v.h; const dh = angDiff(v.ph, v.h); h = v.ph + dh * alpha;
       this.vehicle(g, v, x, y, h, light, rt, z, v.id === sel);
     }
+    if (sel >= 0) this.inspectOverlay(g, net, w, sel);
     // crew
     for (const m of w.ops.missions) { const c = crewPos(m); if (!c) continue; this.crew(g, m, c, rt); }
     for (const m of w.ops.missions) for (const s of [m.firstResponder, m.rescueUnit]) if (s?.walk) { const c = alongPoly(s.walk.pts, Math.min(s.walk.d, s.walk.len)); this.dot(g, c[0], c[1], '#f97316', .5); }
@@ -193,6 +194,19 @@ export class Renderer {
       g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
     }
   }
+  // inspection aids for the selected vehicle: what blocks it (vehicle / obstruction), the lateral target it accepted, the
+  // last rejected target (red, with the reason shown in the Inspector), and the siren it is responding to
+  inspectOverlay(g, net, w, id) {
+    const v = w.veh.find(x => x.id === id); if (!v || v.jn) return;
+    const L = net.links[v.link], box = (lat, col, dash) => { const [x, y] = linkPos(net, v.link, v.s - v.L / 2, lat); g.save(); g.translate(x, y); g.rotate(Math.atan2(L.uy, L.ux)); g.setLineDash(dash ? [.5, .4] : []); g.strokeStyle = col; g.lineWidth = .18; g.strokeRect(-v.L / 2, -v.W / 2, v.L, v.W); g.restore(); };
+    const link = (o, col) => { if (!o) return; g.strokeStyle = col; g.lineWidth = .25; g.setLineDash([.6, .4]); g.beginPath(); g.moveTo(v.x, v.y); g.lineTo(o[0], o[1]); g.stroke(); g.setLineDash([]); };
+    if (v.lead >= 0 && (v.leadKind === 'veh' || v.leadKind === 'oncoming')) { const o = w.veh.find(x => x.id === v.lead); if (o) link([o.x, o.y], '#facc15'); }
+    else if (v.leadKind && v.leadKind !== 'signal' && v.leadKind !== 'hold' && v.leadKind !== 'ped') { const o = w.obst.find(x => x.id === v.lead && x.on); if (o) link(linkPos(net, o.link, (o.s0 + o.s1) / 2, (o.l0 + o.l1) / 2), '#f97316'); }
+    if (Math.abs(v.tLat - v.lat) > .05) box(v.tLat, '#22d3ee', false);
+    if (v.latInfo?.rejected && w.t - v.latInfo.t < 3) box(v.latInfo.rejected.at, '#ef4444', true);
+    if (v.yEnc) { const a = w.veh.find(x => x.id === v.yAmb); if (a) link([a.x, a.y], '#60a5fa'); }
+  }
+
   vehicle(g, v, x, y, h, light, rt, z, sel) {
     g.save(); g.translate(x, y); g.rotate(h);
     if (z < .45) { g.fillStyle = v.siren ? '#ef4444' : v.emerg ? '#fff' : colorOf(v); g.fillRect(-v.L / 2, -Math.max(v.W, 1.2) / 2, v.L, Math.max(v.W, 1.2)); g.restore(); return; }

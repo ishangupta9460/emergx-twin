@@ -3,7 +3,7 @@
 import { P } from './params.mjs';
 import { quantile, u, clamp, exp } from './rng.mjs';
 import { getNet, route, linkPos, walkPath, polyLen, alongPoly } from './network.mjs';
-import { makeVehicle, speedFactor, log, addObstacle, CLS, pullAside } from './traffic.mjs';
+import { makeVehicle, speedFactor, log, addObstacle, CLS, pullAside, startInDriveway } from './traffic.mjs';
 
 export const MILESTONES = [
   ['occur', 'Emergency occurrence'], ['detect', 'Detection'], ['recog', 'Recognition'], ['request', 'Request for assistance'], ['callinit', 'Call initiation'],
@@ -144,6 +144,7 @@ function launch(w, net, m, unit, target, opts = {}) {
   const L = net.links[unit.home.link];
   const lat = L.width - P('T.dims')[cls][1] / 2 - .3;
   veh = makeVehicle(w, cls, unit.home.link, unit.home.s, lat, { v: 0, siren: 1, mission: m.id, keep: 1, unit: unit.id }, 'unit:' + unit.id + ':' + m.id);
+  startInDriveway(w, net, veh);
   veh.route = [veh.link]; veh.ri = 0;
   const r = planRoute(w, net, veh, target, live);
   if (r) { veh.route = r.links; veh.dest = { link: target.link, s: target.s }; }
@@ -229,6 +230,7 @@ function pickHospital(w, net, m, from, exclude = []) {
 export function startReposition(w, unit, target, why) {
   const net = getNet(w.env), cls = UNIT_CLS[unit.type], L = net.links[unit.home.link];
   const veh = makeVehicle(w, cls, unit.home.link, unit.home.s, L.width - P('T.dims')[cls][1] / 2 - .3, { v: 0, siren: 0, keep: 1, unit: unit.id }, 'unit:' + unit.id + ':repos');
+  startInDriveway(w, net, veh);
   const r = route(net, veh.link, veh.s, target.link, target.s, costFns(w, net, true));
   if (!r) { veh.gone = 1; veh.keep = 0; return null; }
   veh.route = r.links; veh.ri = 0; veh.dest = { ...target };

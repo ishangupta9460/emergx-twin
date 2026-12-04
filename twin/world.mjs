@@ -26,6 +26,7 @@ export function buildWorld(scn, seed = scn.seed ?? 42) {
   for (const k of ['exited', 'tripTime', 'tripWait', 'recovery', 'redRun', 'yields', 'noYield', 'entryWait', 'made', 'guard', 'guardM', 'deadlocks', 'deadlockUnresolved']) w.stats[k] = 0;
   w.stats.removed = { teleport: 0, aside: 0 }; w.stats.active0 = w.veh.filter(v => !v.emerg).length;
   w.stats.recoveryEvents = [];
+  w.stats.enc = null; w.stats.guardBy = {}; w.stats.guardLog = []; w.stats.guardMax = 0; w.stats.sirenRedCross = 0;
   return w;
 }
 export const lightFor = h => h >= 19.5 || h < 5.5 ? 'night' : h >= 17.5 ? 'evening' : 'day';

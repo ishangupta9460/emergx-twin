@@ -3,7 +3,7 @@
 import { pair, stepWorld, primary, worldSummary, DT, conservation } from './world.mjs';
 import { getNet, linkPos, ENVIRONMENTS } from './network.mjs';
 import { Renderer } from './render.mjs';
-import { CLS, sigState, sigCountdown } from './traffic.mjs';
+import { CLS, sigState, sigCountdown, ENC_KEYS } from './traffic.mjs';
 import { MILESTONES, MS_LABEL, DELAY_CATS, INTERVENTIONS, PATHWAYS, delayTotals, stageLabel, missionMetrics } from './ops.mjs';
 import { LIBRARY, FAMILIES, byId, DEFAULT_SCENARIO, generate, ALL_IV } from './scenarios.mjs';
 import { PARAMS, SOURCES, CLASS_LABEL, used, P } from './params.mjs';
@@ -218,18 +218,21 @@ function pTraffic() {
     ${row('Mean civilian speed, last 5 min (km/h)', b.civSpeed, e.civSpeed, x => x.toFixed(1), 'higher')}
     ${row('Signal priority requests', pr(S.base), pr(S.emx), x => x.toFixed(0))}
     ${row('Green extended for priority (s)', b.priorityHold, e.priorityHold, x => x.toFixed(0))}
-    ${row('Drivers who yielded', b.yields, e.yields, x => x.toFixed(0), 'higher')}
-    ${row('Drivers who did not yield', b.noYield, e.noYield, x => x.toFixed(0))}
+    <tr><th colspan="4" style="text-align:left">Siren encounters (same public behaviour in both worlds; measured outcomes)</th></tr>
+    ${ENC_KEYS.map(k => row(ENC_LABEL[k], S.base.stats.enc?.[k] ?? 0, S.emx.stats.enc?.[k] ?? 0, x => x.toFixed(0), k === 'spaceCreated' || k === 'passed' ? 'higher' : 'lower')).join('')}
+    ${row('Emergency red-signal crossings (counted at entry)', S.base.stats.sirenRedCross ?? 0, S.emx.stats.sirenRedCross ?? 0, x => x.toFixed(0))}
     ${row('Red-light entries by civilians', b.redRun, e.redRun, x => x.toFixed(0))}
     ${row('Pull-aside manoeuvres (narrow roads)', S.base.stats.removed.aside, S.emx.stats.removed.aside, x => x.toFixed(0))}
     ${row('Wait-for cycles (deadlocks) detected', ...st('deadlocks'), x => x.toFixed(0))}
     ${row('…of which unresolved', ...st('deadlockUnresolved'), x => x.toFixed(0))}
     ${row('Position corrections (overlap guard)', ...st('guard'), x => x.toFixed(0))}
+    ${row('…largest correction depth (m)', S.base.stats.guardMax ?? 0, S.emx.stats.guardMax ?? 0, x => x.toFixed(2))}
     </table><div class="note">Vehicle conservation: generated = active + completed + removed. Existing ${cb.generated} = ${cb.active} + ${cb.completed} + ${cb.removed} ${cb.ok ? '✓' : '✗'} · EmergX ${ce.generated} = ${ce.active} + ${ce.completed} + ${ce.removed} ${ce.ok ? '✓' : '✗'}. Vehicles are never deleted to relieve congestion: gridlock persists until it clears physically (pull-aside into roadside space on undivided roads only). Removal (SUMO-style teleport) exists only as a flagged diagnostic mode.</div>`;
   line($('#cAmb'), [{ data: A(sb, x => x.amb), color: COL.base }, { data: A(se, x => x.amb), color: COL.emx }], { yMax: 60 });
   line($('#cCiv'), [{ data: A(sb, x => x.civ), color: COL.base }, { data: A(se, x => x.civ), color: COL.emx }]);
   line($('#cQ'), [{ data: A(sb, x => x.q), color: COL.base }, { data: A(se, x => x.q), color: COL.emx }]);
 }
+const ENC_LABEL = { detected: 'Drivers who perceived a siren', late: '…of which late recognisers', attempted: 'Willing drivers who tried to make room', declined: 'Drivers who declined (unwilling)', notBlocking: 'Perceived but not in the siren’s path', spaceCreated: 'Space verifiably created (counted once, after clearance)', blocked: 'Willing but physically blocked (boxed in)', passed: 'Ambulance passed the driver', released: 'Encounters closed', superseded: 'Switched to a nearer siren' };
 function renderIV() {
   const keys = Object.keys(INTERVENTIONS);
   $('#t-iv').innerHTML = `<h2>EmergX interventions</h2><div class="note">Toggle mechanisms, then rebuild. The existing-system world never uses them. Effects are <b>hypotheses</b> with assumed magnitudes (see Evidence).</div>
@@ -251,7 +254,10 @@ function pInspect() {
     el.innerHTML = `<h2>${esc(CLS[v.cls].label)} #${v.id} <span class="mut small">(${s.world === 'base' ? 'existing' : 'EmergX'} world)</span></h2>` + kv([
       ['Road', esc(R.name)], ['State', esc(v.con)], ['Speed', `${(v.v * 3.6).toFixed(1)} km/h (desired ${(v.v0 * 3.6).toFixed(0)})`], ['Lateral position', `${v.lat.toFixed(2)} m from median (target ${v.tLat.toFixed(2)})`],
       ['Size', `${v.L.toFixed(1)} × ${v.W.toFixed(2)} m`], ['Time headway T', v.T.toFixed(2) + ' s'], ['Reaction time', v.rt.toFixed(2) + ' s'], ['Filtering propensity', v.filt.toFixed(2)], ['Lane compliance', v.comp.toFixed(2)],
-      ['Will yield to siren', v.emerg ? '—' : v.willYield ? 'yes' + (v.late ? ' (late)' : '') : 'no'], ['Siren awareness range', v.aware.toFixed(0) + ' m'], ['Red-light runner', v.redRun ? 'yes' : 'no'], ['Movement', v.jn ? `in junction (${v.jn.t})` : v.mv ? v.mv.t : '—'], ['Leader', v.leadKind ? `${esc(v.leadKind)} ${v.lead >= 0 ? '#' + v.lead : ''}` : '—'], ['Stopped time', v.wait.toFixed(0) + ' s'],
+      ['Will yield to siren', v.emerg ? '—' : v.willYield ? 'yes' + (v.late ? ' (late)' : '') : 'no'], ['Siren awareness range', v.aware.toFixed(0) + ' m'], ['Red-light runner', v.redRun ? 'yes' : 'no'], ['Movement', v.jn ? `in junction (${v.jn.t})` : v.mv ? v.mv.t : '—'], ['Blocked by', v.leadKind ? `${esc(v.leadKind)} ${v.lead >= 0 ? '#' + v.lead : ''}${v.qWhy ? ` · queue reason: ${esc(v.qWhy)}` : ''} <span class="small mut">(yellow/orange line)</span>` : '—'], ['Stopped time', v.wait.toFixed(0) + ' s'],
+      ['Lateral decision', v.latInfo ? `${mmss(v.latInfo.t)}: ${v.latInfo.accepted ? `moving ${v.latInfo.from.toFixed(2)} → ${v.latInfo.target.toFixed(2)} m (cyan box)` : 'stays'}${v.latInfo.rejected ? ` · rejected ${v.latInfo.rejected.at.toFixed(2)} m: ${esc(v.latInfo.rejected.why)} (red box)` : ''}` : '—'],
+      ['Manoeuvre', v.asideGo ? `pulling aside (${esc(v.asideGo.why)})` : v.aside ? 'in roadside space' : v.rejoin ? 'rejoining carriageway' : '—'],
+      ['Siren encounter', v.yEnc ? `${['', 'perceived, reacting', 'making room', 'declined'][v.ys] ?? v.ys} · siren #${v.yAmb}${v.yEnc.blocking ? ' · in its path' : ''}${v.yEnc.space ? ' · space created' : ''}${v.yEnc.blocked ? ' · boxed in' : ''} <span class="small mut">(blue line)</span>` : v.yLast ? `last: ${v.yLast.space ? 'space created' : v.yLast.blocked ? 'boxed in' : 'no space needed/created'} · closed ${mmss(v.yLast.t1)} (${esc(v.yLast.why)})` : '—'],
     ]) + '<div class="note">Parameters drawn from the registry (T.dims, T.T, T.reaction, T.filter, T.lanecomp, T.yield.p…). See Evidence for sources.</div>';
   } else if (s.type === 'sig') {
     const n = net.nodes[s.id], sg = w.sig[n.id];
@@ -323,7 +329,7 @@ function route() {
 addEventListener('hashchange', route);
 
 // ───────────── Scenario lab ─────────────
-function loadScenario(s) { S.scn = s; fillScenarioSelect(); location.hash = '#twin'; build(); }
+function loadScenario(s) { S.scn = s; if (s.family === 'GEN' || s.family === 'CUSTOM') { S.seed = s.seed; $('#seed').value = s.seed; } /* the seed shown in its title is the seed applied, also after Restart */ fillScenarioSelect(); location.hash = '#twin'; build(); }
 function pageScenarios() {
   const el = $('#m-scenarios');
   const card = s => `<div class="scard ${s.featured ? 'feat' : ''}"><h4>${esc(s.title)}</h4><p>${esc(s.desc)}</p><div class="meta">${esc(ENVIRONMENTS[s.env].label)} · ${esc(PATHWAYS[s.path]?.label ?? s.path)} · ${String(Math.floor(s.hour)).padStart(2, '0')}:${String(Math.round(s.hour % 1 * 60)).padStart(2, '0')} · ${esc(s.traffic)} · ${esc(s.weather)}</div><button data-load="${s.id}">${s.featured ? '★ ' : ''}Run in twin</button></div>`;
@@ -470,6 +476,7 @@ function pageMethods() {
   $('#m-methods').innerHTML = `<h1>Methods & limitations</h1><div class="md">
   <h2>Architecture</h2><p><b>Micro twin.</b> Each world is a fixed-step (0.2 s) simulation of heterogeneous left-hand traffic: 14 civilian vehicle classes with Indian dimensions, desired speeds, headways and reaction times; a sub-lane, non-lane-based Intelligent Driver Model where the leader is the nearest obstacle that overlaps the vehicle laterally; gap-seeking lateral movement (two-wheelers filter, cars partly follow lanes); signals with amber/all-red and countdowns; pedestrians with gap acceptance, median refuge and non-compliance; bus stops, parked vehicles, crashes and construction as obstacles.</p>
   <p><b>Operations.</b> 45 milestones from occurrence to availability: call queue and operators, information and location confirmation, unit choice, readiness, ambulance driving in the same traffic (siren awareness, willingness to yield, red-signal crossing only when conflicting flow has stopped), scene access (lanes, gates, lifts, stairs), stabilisation, rescue, hospital selection, handover bays, diagnostics, referral and inter-facility transfer.</p>
+  <p><b>Siren response.</b> Civilians respond to a siren-active ambulance with the <i>same</i> logic in both worlds (H changes only the ambulance's information, never civilian behaviour). A driver on the ambulance's projected path (its link, junction movement or next link) perceives it within an awareness range, reacts after a reaction time (some drivers late, some unwilling), then shifts LEFT out of the ambulance's band (the Indian keep-left rule is the behavioural reference), slows, stops or pulls into roadside space where it exists. Every lateral move is checked over the full swept path against vehicles (with closing speed), obstacles, pedestrians and oncoming traffic; when no safe move exists the driver is counted as <i>blocked</i>, not as a success. Outcomes are measured per encounter (detected, late, attempted, declined, not blocking, space created, blocked, passed, released, superseded) and released every step once the ambulance passes, turns away, switches its siren off or another siren takes precedence. Thresholds are <b>assumed</b>; see TRAFFIC_CORRECTIONS.md for their sensitivity.</p>
   <p><b>Fair comparison.</b> Both worlds are cloned from one warmed-up state and use common random numbers keyed by entity, so with interventions off they are identical, step for step. EmergX mechanisms (A–N) change decisions, not luck. EmergX can lose — data-entry overhead, priority truncation after minimum green and pedestrian clearance, and real traffic all limit gains.</p>
   <p><b>Delay attribution.</b> Every step of ambulance lost time (vs free-flow speed at that location) is assigned to exactly one cause from the vehicle's constraint (red signal, non-yielding driver, queue spill-back, obstruction, pedestrian, junction conflict…).</p>
   <p><b>Batch engine.</b> A journey-level model using the same registry produces distributions for 100–1,000,000 paired journeys; its distance distribution is fitted to CAG Tamil Nadu 2021 call-to-arrival bins.</p>
@@ -481,7 +488,7 @@ function pageMethods() {
   <li>No vehicle is ever deleted to relieve congestion. On undivided roads a stopped civilian may pull into roadside space (driveway / shoulder) for an ambulance or to break a head-on standoff (assumed behaviour, counted). Wait-for cycles are detected and reported; teleport removal exists only as a flagged diagnostic mode.</li>
   <li>The batch engine does not simulate individual vehicles; some micro-only mechanisms (C, N) show no effect there.</li>
   <li>Saturation-flow and speed–flow validation of the micro model against Indian data is pending.</li></ul>
-  <h2>Documentation</h2><p>Full documents in the project repository: SIMULATION_ARCHITECTURE.md, INDIAN_TRAFFIC_RESEARCH.md, SIMULATION_EVIDENCE_MAP.md, SIMULATION_CALIBRATION.md, SIMULATION_VALIDATION.md, SIMULATION_LIMITATIONS.md, SCENARIO_GENERATION.md, PERFORMANCE_BENCHMARKS.md, SIMULATION_TEST_REPORT.md, plus JSON registries (traffic, emergency, interventions, scenarios).</p>
+  <h2>Documentation</h2><p>Full documents in the project repository: SIMULATION_ARCHITECTURE.md, INDIAN_TRAFFIC_RESEARCH.md, SIMULATION_EVIDENCE_MAP.md, SIMULATION_CALIBRATION.md, SIMULATION_VALIDATION.md, SIMULATION_LIMITATIONS.md, SCENARIO_GENERATION.md, PERFORMANCE_BENCHMARKS.md, SIMULATION_TEST_REPORT.md, TRAFFIC_CORRECTIONS.md, plus JSON registries (traffic, emergency, interventions, scenarios).</p>
   <p class="mut">Keyboard: Space play/pause · N next event · F follow · 1–8 speed.</p></div>`;
 }
 

@@ -49,6 +49,9 @@ export function makeVehicle(w, cls, link, s, lat, extra = {}, key) {
     emerg: EMS.has(cls) ? 1 : 0, siren: 0, mission: null, route: null, ri: 0, dest: null,
     ys: 0, yt: 0, yAmb: -1, con: 'free', lead: -1, leadKind: '', blink: 0, brake: 0, stopUntil: 0, stopDone: [], lastCause: '', lastCauseT: -99, busy: 0,
     oi: 0, ranRed: 0, redCross: 0, yt2: undefined, startT: undefined, gone: 0, keep: 0, parked: 0, slowZone: 0, stopWhy: '', stuckT: 0, idleT: 0, teleported: 0, blockT: 0, qWhy: '', unit: null, hold: 0, aside: 0, dl: 0,
+    // declared up front (not added later) so every vehicle keeps one hidden class
+    latPrev: lat, enterT: -1e9, latInfo: null, yEnc: null, yLast: null, asideGo: null, asideLat: null, rejoin: 0, redOk: null, redRunPend: null,
+    parkedAtScene: 0, plannedCost: 0, rerouteT: 0, target: null,
   };
   for (const k in extra) v[k] = extra[k]; // keep one hidden class for all vehicles (hot loop performance)
   v.v = extra.v ?? Math.min(v.v0 * speedFactor(w, getNet(w.env).links[link]) * .6, 12);
@@ -57,6 +60,9 @@ export function makeVehicle(w, cls, link, s, lat, extra = {}, key) {
   return v;
 }
 const rnd = v => { const o = { r: v.rs }; const x = next(o); v.rs = o.r; return x; };
+// Longest vehicle footprint. Occupancy arrays are sorted by FRONT position, so a scan for the nearest REAR must not stop
+// at the first rear beyond the current best gap: a longer vehicle further on can have a closer rear.
+let MAXL = 0; const maxLen = () => MAXL || (MAXL = Math.max(...Object.values(P('T.dims')).map(d => d[0])));
 const SF = new WeakMap(); // per-world-config memo of per-link speed factors (parameters are constant in a run)
 export function speedFactor(w, L) {
   let a = SF.get(w.cfg); if (!a) { a = new Float64Array(getNet(w.env).links.length).fill(NaN); SF.set(w.cfg, a); }
@@ -276,7 +282,8 @@ function buildOcc(w, net) {
     else (link[v.link] ??= []).push(v);
     if (v.siren) sirens.push(v);
   }
-  for (const a of link) if (a) { a.sort((p, q) => p.s - q.s); for (let i = 0; i < a.length; i++) a[i].oi = i; }
+  // sorted by FRONT position; mr[j] = smallest REAR position among vehicles j.. (exact early-exit bound for scans ahead)
+  for (const a of link) if (a) { a.sort((p, q) => p.s - q.s); const mr = new Float64Array(a.length); let m = Infinity; for (let i = a.length - 1; i >= 0; i--) { a[i].oi = i; m = Math.min(m, a[i].s - a[i].L); mr[i] = m; } a.mr = mr; }
   for (const p of w.peds) {
     if (p.state !== 'cross' && p.state !== 'refuge') continue;
     const c = crossingOf(w, net, p);
@@ -300,8 +307,9 @@ function leaderAt(w, net, occ, v, lat, look, out) {
   let gap = Infinity, vl = 0, kind = '', id = -1, lo = null;
   const L = net.links[v.link], arr = occ.link[v.link];
   if (arr) for (let j = v.oi + 1; j < arr.length; j++) {
-    const o = arr[j], d = o.s - o.L - v.s; if (d > Math.min(look, gap)) break;
-    if (overlapsBand(lat, v.W, o.lat, o.W, clr(v, o)) && d < gap) { gap = d; vl = o.v; kind = 'veh'; id = o.id; lo = o; }
+    const o = arr[j]; if (arr.mr[j] - v.s > Math.min(look, gap)) break;
+    const d = o.s - o.L - v.s; if (d >= gap || d > look) continue;
+    if (overlapsBand(lat, v.W, o.lat, o.W, clr(v, o))) { gap = d; vl = o.v; kind = 'veh'; id = o.id; lo = o; }
   }
   if (!L.divided) { const T = net.links[L.twin], ta = occ.link[L.twin]; if (ta) for (let j = ta.length - 1; j >= 0; j--) { const o = ta[j], sf = T.len - o.s, d = sf - v.s; if (d < -o.L) continue; if (d > Math.min(look, gap)) break; if (d >= 0 && overlapsBand(lat, v.W, -o.lat, o.W, clr(v, o)) && d < gap) { gap = d; vl = -o.v; kind = 'oncoming'; id = o.id; } } }
   const ob = occ.obs[v.link]; if (ob) for (const o of ob) { const d = o.s0 - v.s; if (d < -1 - v.L || d > gap) continue; const oc = (o.l0 + o.l1) / 2, ow = o.l1 - o.l0; if (overlapsBand(lat, v.W, oc, ow, Math.min(v.c0, .12 + v.ck * v.v * 3.6))) { if (o.s1 < v.s - v.L) continue; /* static obstacles: drivers creep past with ~10 cm at walking speed */ gap = Math.max(d, 0); vl = 0; kind = o.o.kind; id = o.o.id; } }
@@ -317,7 +325,7 @@ function downstream(w, net, occ, v, out) {
   let gap = Infinity, vl = 0, kind = '', id = -1;
   const jl = occ.jn[node]; const plen = v.mv.plen ?? 14;
   if (jl) for (const o of jl) if (o.jn.to === to) { const d = rem + plen - (o.jn.len - o.jn.s) - o.L; if (d >= 0 && d < gap && Math.abs(o.jn.lat1 - v.mv.lat1) < (o.W + v.W) / 2 + .3) { gap = d; vl = o.v; kind = 'veh'; id = o.id; } }
-  const arr = occ.link[to]; if (arr) for (const o of arr) { const d = rem + plen + o.s - o.L; if (d > gap) break; if (Math.abs(o.lat - v.mv.lat1) < (o.W + v.W) / 2 + .35) { gap = d; vl = o.v; kind = 'veh'; id = o.id; break; } }
+  const arr = occ.link[to]; if (arr) for (let j = 0; j < arr.length; j++) { const o = arr[j]; if (rem + plen + arr.mr[j] > gap) break; const d = rem + plen + o.s - o.L; if (d < gap && Math.abs(o.lat - v.mv.lat1) < (o.W + v.W) / 2 + .35) { gap = d; vl = o.v; kind = 'veh'; id = o.id; } }
   const xp = occ.xin[to]; if (xp) for (const q of xp) { const d = rem + plen + q.s - 1.6; if (d < gap && Math.abs(q.lat - v.mv.lat1) < v.W / 2 + .8) { gap = d; vl = 0; kind = 'ped'; id = q.p.id; } }
   const ob = occ.obs[to]; if (ob) for (const o of ob) { const d = rem + plen + o.s0; if (d < gap && overlapsBand(v.mv.lat1, v.W, (o.l0 + o.l1) / 2, o.l1 - o.l0, .3)) { gap = d; vl = 0; kind = o.o.kind; id = o.o.id; } }
   if (gap < out.gap) { out.gap = gap; out.vl = vl; out.kind = kind; out.id = id; out.lo = null; }
@@ -358,8 +366,16 @@ function decideMove(w, net, v) {
   const p0 = linkPos(net, L.id, L.len, v.lat), p3 = linkPos(net, to, 0, lat1);
   v.mv = { to, t, lat1, node: node.id, plen: node.kind === 'pass' ? 0 : Math.max(2, Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) * (t === 'through' ? 1 : t === 'uturn' ? 1.9 : 1.25)) };
 }
-function enterJunction(w, net, v, overflow) {
+function enterJunction(w, net, v, overflow, occ) {
   const L = net.links[v.link], O = net.links[v.mv.to];
+  // exit position: keep the planned one unless a vehicle already in the box will reach the same exit band alongside;
+  // then take the nearest free lateral position on the receiving carriageway (vehicles entering this step included)
+  if (occ) {
+    const node = L.to, est = Math.hypot(...[0, 1].map(k => linkPos(net, O.id, 0, v.mv.lat1)[k] - linkPos(net, L.id, L.len, v.lat)[k])) * 1.1;
+    const others = (occ.jn[node] ?? []).filter(o => o !== v && o.jn && o.jn.to === O.id && Math.abs((o.jn.len - o.jn.s) - est) < Math.max(o.L, v.L) + 2);
+    const ok = lat => others.every(o => Math.abs(o.jn.lat1 - lat) >= (o.W + v.W) / 2 + .3);
+    if (!ok(v.mv.lat1)) { let best = null; for (let c = v.W / 2 + .2; c <= O.width - v.W / 2 - .2 + 1e-9; c += .25) if (ok(c) && (best == null || Math.abs(c - v.mv.lat1) < Math.abs(best - v.mv.lat1))) best = c; if (best != null) v.mv.lat1 = best; }
+  }
   const p0 = linkPos(net, L.id, L.len, v.lat), p3 = linkPos(net, O.id, 0, v.mv.lat1);
   const d = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]), k = v.mv.t === 'uturn' ? Math.max(6, d * .9) : d * .45;
   const p1 = [p0[0] + L.ux * k, p0[1] + L.uy * k], p2 = [p3[0] - O.ux * k, p3[1] - O.uy * k];
@@ -370,13 +386,23 @@ function enterJunction(w, net, v, overflow) {
     if (i) len += Math.hypot(x - px, y - py); pts.push(x, y); px = x; py = y;
   }
   v.jn = { from: L.id, to: O.id, t: v.mv.t, s: overflow, len: Math.max(len, 1), pts, lat1: v.mv.lat1, t0: w.t };
+  if (occ) (occ.jn[L.to] ??= []).push(v);
 }
 // do not enter a junction box whose exit has no room in the target band (keep-clear behaviour)
 function exitBlocked(occ, v) {
   const arr = occ.link[v.mv.to]; if (!arr) return false;
-  for (let j = 0; j < arr.length && j < 8; j++) { const o = arr[j]; if (o.s - o.L > v.L + 2) break; if (o.v < 1 && Math.abs(o.lat - v.mv.lat1) < (o.W + v.W) / 2 + .2) return true; }
+  const lat1 = v.mv.lat1;
+  for (let j = 0; j < arr.length; j++) { const o = arr[j]; if (arr.mr[j] > v.L + 2) break; if (o.s - o.L > v.L + 2) continue; if (o.v < 1 && Math.abs(o.lat - lat1) < (o.W + v.W) / 2 + .2) return true; }
   for (const o of occ.jn[occ.nodeOf[v.link]] ?? []) if (o.jn.to === v.mv.to && o.v < .5 && Math.abs(o.jn.lat1 - v.mv.lat1) < (o.W + v.W) / 2 + .2) return true;
   return false;
+}
+function pedOnExit(occ, v) { const xp = occ.xin[v.mv.to]; return !!xp && xp.some(q => q.s < 10 && Math.abs(q.lat - v.mv.lat1) < v.W / 2 + 1.2); }
+// an emergency vehicle may pick another exit position across the receiving carriageway if its planned one is jammed
+function exitRoom(net, occ, v) {
+  if (!exitBlocked(occ, v)) return true;
+  const O = net.links[v.mv.to], keep = v.mv.lat1;
+  for (let c = v.W / 2 + .2; c <= O.width - v.W / 2 - .2; c += .5) { v.mv.lat1 = c; if (!exitBlocked(occ, v)) return true; }
+  v.mv.lat1 = keep; return false;
 }
 function conflict(a, b) { if (a.to === b.to) return true; if (a.t === 'left' || b.t === 'left') return false; return a.from !== b.from; }
 // may the vehicle enter the junction from the end of its link now? returns '' (yes) or reason
@@ -385,6 +411,8 @@ function entryBlock(w, net, occ, v) {
   if (node.kind === 'pass' || !v.mv || v.mv.to < 0) return '';
   const me = { from: L.id, to: v.mv.to, t: v.mv.t };
   const jl = occ.jn[node.id] ?? [];
+  // civilians hold (any junction type) for a siren that is waiting to cross from another approach, after their reaction time
+  if (!v.emerg && v.willYield) for (const a of occ.sirens) if (!a.jn && a.link !== L.id && net.links[a.link].to === node.id && net.links[a.link].len - a.s < 45 && Math.hypot(a.x - v.x, a.y - v.y) < v.aware + 20) { if ((v.yt2 ??= w.t + v.rt * 1.5) <= w.t) return 'yielding to ambulance'; }
   if (node.kind === 'signal' || node.kind === 'rail') {
     const st = sigState(w, node.id, L.id);
     let go = st === 'G';
@@ -392,29 +420,36 @@ function entryBlock(w, net, occ, v) {
     if (st === 'R' && node.kind === 'signal') {
       const s = w.sig[node.id], i = node.approaches.indexOf(L.id);
       if (v.mv.t === 'left' && (w.cfg.freeLeft ?? true)) go = !jl.some(o => o.jn.to === me.to && o.jn.s / o.jn.len < .9);
-      else if (v.redRun && w.t - s.redStart[i] < 2.5 && L.len - v.s < 15) { go = true; if (!v.ranRed) { v.ranRed = 1; w.stats.redRun++; log(w, 'violation', `${CLS[v.cls].label} #${v.id} entered on red`, { veh: v.id, quiet: 1 }); } }
+      else if (v.redRun && w.t - s.redStart[i] < 2.5 && L.len - v.s < 15) { go = true; v.redRunPend = node.id; }
     }
     if (v.siren && !go) { // emergency vehicle may proceed against red only when conflicting flow has yielded
       const blocked = jl.some(o => o.jn.from !== L.id && o.jn.s / o.jn.len < .9);
       let moving = false;
       if (!blocked) for (const a of node.approaches) { if (a === L.id || sigState(w, node.id, a) === 'R') continue; const arr = occ.link[a]; const LA = net.links[a]; if (arr) for (let j = arr.length - 1; j >= 0; j--) { const o = arr[j]; if (LA.len - o.s > 28) break; if (o.v > 1.5 && o.ys !== 2) { moving = true; break; } } if (moving) break; }
-      if (!blocked && !moving && v.v < 4.5 && node.kind === 'signal') { go = true; v.redCross = (v.redCross ?? 0) + 1; }
-      else return blocked ? 'junction occupied' : moving ? 'cross traffic not yielding' : 'red signal';
+      // explicit low-speed clearance decision: box clear, no moving cross traffic, crossing pedestrian-free, slow approach.
+      // Railway gates are never crossed. The crossing is counted when the vehicle actually enters (once per traversal).
+      if (!blocked && !moving && v.v < 4.5 && node.kind === 'signal' && !pedOnExit(occ, v)) { go = true; v.redOk = node.id; }
+      else return node.kind === 'rail' ? 'railway gate' : blocked ? 'junction occupied' : moving ? 'cross traffic not yielding' : 'red signal';
     }
     if (!go) return node.kind === 'rail' ? 'railway gate' : 'red signal';
-    // yield-to-siren hold on green: willing drivers that have noticed a waiting ambulance on another approach stop
-    if (!v.emerg && v.willYield) for (const a of occ.sirens) if (!a.jn && a.link !== L.id && net.links[a.link].to === node.id && net.links[a.link].len - a.s < 45 && Math.hypot(a.x - v.x, a.y - v.y) < v.aware + 20) { if ((v.yt2 ??= w.t + v.rt * 1.5) <= w.t) return 'yielding to ambulance'; }
-    // box blocking: do not enter if exit link start is jammed (some drivers do anyway)
-    if (!v.boxBlock && exitBlocked(occ, v)) return 'exit blocked';
-    if (jl.some(o => o.jn.from !== L.id && conflict(me, o.jn) && o.jn.s / o.jn.len < .85 && !v.siren)) return 'junction occupied';
+    // permission granted; now physical ability to enter: swept conflicts in the box, pedestrians, receiving-link space
+    if (jl.some(o => o.jn.from !== L.id && conflict(me, o.jn) && o.jn.s / o.jn.len < .85)) return 'junction occupied';
+    if (pedOnExit(occ, v)) return 'pedestrian on crossing';
+    if (v.siren ? !exitRoom(net, occ, v) : !v.boxBlock && exitBlocked(occ, v)) return 'exit blocked'; // some civilians block the box anyway
     return '';
   }
   // unsignalised: major road (divided or wider) has priority; minor yields with gap acceptance
-  if (!v.siren && exitBlocked(occ, v)) return 'exit blocked';
+  if (v.siren ? !exitRoom(net, occ, v) : exitBlocked(occ, v)) return 'exit blocked';
   const rank = l => net.roads[net.links[l].road].divided ? 3 : net.links[l].width >= 3 ? 2 : 1;
   const myR = rank(L.id);
   for (const o of jl) if (o.jn.from !== L.id && conflict(me, o.jn) && o.jn.s / o.jn.len < .8) return 'junction occupied';
-  if (v.siren) return '';
+  if (pedOnExit(occ, v)) return 'pedestrian on crossing';
+  // a siren claims priority but still needs a physically safe gap: conflicting vehicles about to enter (and not stopping
+  // for it) must be clear; civilians give way by the usual major/minor rule and gap acceptance
+  if (v.siren) {
+    for (const a of node.approaches ?? net.links.filter(l => l.to === node.id).map(l => l.id)) { if (a === L.id) continue; const LA = net.links[a], arr = occ.link[a]; if (arr) for (let j = arr.length - 1; j >= 0; j--) { const o = arr[j], d = LA.len - o.s; if (d > 40) break; if (o.mv && !conflict(me, { from: a, to: o.mv.to, t: o.mv.t })) continue; if (o.v > .8 && d / o.v < 3 && o.con !== 'yielding to ambulance') return 'cross traffic not yielding'; } }
+    return '';
+  }
   for (const rid of node.roads) for (const a of net.roads[rid].links) {
     const LA = net.links[a]; if (LA.to !== node.id || a === L.id || rank(a) < myR || (rank(a) === myR && v.mv.t !== 'right')) continue;
     const arr = occ.link[a]; if (!arr) continue;
@@ -432,39 +467,46 @@ export function stepTraffic(w) {
   occ = buildOcc(w, net);
   const tmp = { gap: 0, vl: 0, kind: '', id: -1, lo: null };
   for (const v of w.veh) {
-    v.px = v.x; v.py = v.y; v.ph = v.h;
+    v.px = v.x; v.py = v.y; v.ph = v.h; v.latPrev = v.lat;
     if (v.parked) { v.acc = 0; continue; }
     if (v.aside) { v.acc = 0; v.v = 0; if (w.t >= v.aside) rejoin(w, net, occ, v); continue; }
     const L = net.links[v.link];
     let v0 = v.v0 * speedFactor(w, L);
     if (v.ys === 2) v0 *= .45;
+    if (v.asideGo) v0 = Math.min(v0, 1.5); else if (v.rejoin) v0 = Math.min(v0, 3);
     if (v.slowZone) v0 = Math.min(v0, v.slowZone);
     if (v.jn) {
       tmp.gap = Infinity; tmp.kind = '';
       const rem = v.jn.len - v.jn.s;
       const jl = occ.jn[L.to] ?? [];
-      for (const o of jl) if (o !== v && o.jn.to === v.jn.to) { const d = rem - (o.jn.len - o.jn.s) - o.L; if (d >= 0 && d < tmp.gap && Math.abs(o.jn.lat1 - v.jn.lat1) < (o.W + v.W) / 2 + .25) { tmp.gap = d; tmp.vl = o.v; tmp.kind = 'veh'; tmp.id = o.id; } }
-      const arr = occ.link[v.jn.to]; if (arr) for (const o of arr) { const d = rem + o.s - o.L; if (d > tmp.gap) break; if (Math.abs(o.lat - v.jn.lat1) < (o.W + v.W) / 2 + .3) { tmp.gap = d; tmp.vl = o.v; tmp.kind = 'veh'; tmp.id = o.id; break; } }
+      for (const o of jl) if (o !== v && o.jn.to === v.jn.to) { const ro = o.jn.len - o.jn.s, d = rem - ro - o.L; if ((d >= 0 || ro < rem) && Math.max(d, 0) < tmp.gap && Math.abs(o.jn.lat1 - v.jn.lat1) < (o.W + v.W) / 2 + .25) { tmp.gap = Math.max(d, 0); tmp.vl = o.v; tmp.kind = 'veh'; tmp.id = o.id; } }
+      const arr = occ.link[v.jn.to]; if (arr) for (let j = 0; j < arr.length; j++) { const o = arr[j]; if (rem + arr.mr[j] > tmp.gap) break; const d = rem + o.s - o.L; if (d < tmp.gap && Math.abs(o.lat - v.jn.lat1) < (o.W + v.W) / 2 + .3) { tmp.gap = d; tmp.vl = o.v; tmp.kind = 'veh'; tmp.id = o.id; } }
       const xp = occ.xin[v.jn.to]; if (xp) for (const q of xp) { const d = rem + q.s - 1.6; if (d < tmp.gap && d > -1 && Math.abs(q.lat - v.jn.lat1) < v.W / 2 + .8) { tmp.gap = Math.max(0, d); tmp.vl = 0; tmp.kind = 'ped'; tmp.id = q.p.id; } }
-      v.acc = idm(v, Math.min(v0, v.jn.t === 'through' ? v0 : 7), tmp.gap, tmp.vl);
+      v.acc = idm(v, Math.min(v0, v.jn.t === 'through' ? v0 : 7, v.jn.slow ?? Infinity), tmp.gap, tmp.vl);
       v.lead = tmp.id; v.leadKind = tmp.kind; v.con = tmp.kind === 'ped' ? 'pedestrian in path' : tmp.kind ? 'following' : 'turning';
       continue;
     }
     // movement decision ahead of the junction
     if (!v.mv && (L.len - v.s < 140 || L.len < 140)) decideMove(w, net, v);
     // siren awareness (civilians)
-    if (!v.emerg && occ.sirens.length) yieldLogic(w, net, occ, v);
-    // lateral decision
-    if (w.t >= v.latT) { const queued = v.v < .3 && v.leadKind === 'veh' && !v.siren && v.ys !== 1 && v.ys !== 2; if (!(queued && v.qWhy === 'signal' && v.filt < .6) && (v.leadKind || L.len - v.s < 120 || v.ys || v.siren || v.dest || !L.divided)) lateral(w, net, occ, v); v.latT = w.t + (v.filt > .6 ? .6 : queued ? 2.2 : 1.5) + rnd(v) * .5; }
+    // re-evaluated every tick while an encounter is open, even when no siren is active any more
+    if (!v.emerg && (occ.sirens.length || v.ys)) yieldLogic(w, net, occ, v);
+    // lateral decision: every vehicle, queued ones included, periodically re-inspects reachable space. An inherited queue
+    // label ('signal') only lowers the score of pointless weaving; it never suppresses the search (see latSafe).
+    if (v.asideGo || v.rejoin) { if (v.asideGo && w.t - v.asideGo.t0 > 15 && v.lat < v.asideGo.goal - .3) { v.asideGo = null; v.tLat = v.lat; } }
+    else if (w.t >= v.latT) { const queued = v.v < .3 && v.leadKind === 'veh' && !v.siren && v.ys !== 1 && v.ys !== 2; if (v.leadKind || L.len - v.s < 120 || v.ys || v.siren || v.dest || !L.divided) lateral(w, net, occ, v); v.latT = w.t + (v.ys === 2 || v.filt > .6 ? .6 : queued ? 2 : 1.5) + rnd(v) * .5; }
     // longitudinal: leader at current lateral position + downstream
     const look = Math.max(50, v.v * 5);
     tmp.gap = Infinity; tmp.kind = ''; tmp.id = -1; tmp.vl = 0;
     leaderAt(w, net, occ, v, v.lat, look, tmp);
     downstream(w, net, occ, v, tmp);
+    if (v.siren) { const sc = sideClear(net, occ, v); if (sc < 1) v0 = Math.min(v0, 2.5 + 6 * Math.max(0, sc - .2)); } // squeeze past slowly
     let acc = idm(v, v0, tmp.gap, tmp.vl), con = tmp.kind === 'veh' ? 'following' : tmp.kind === 'oncoming' ? 'oncoming vehicle' : tmp.kind === 'ped' ? 'pedestrian in path' : tmp.kind ? 'obstruction: ' + tmp.kind : 'free flow';
     v.lead = tmp.id; v.leadKind = tmp.kind;
     // why is the queue ahead stopped? propagated back one vehicle per step: 'signal' queues need no lane search
-    { const lo = tmp.lo; v.qWhy = tmp.kind === 'veh' ? (lo && lo.v < 1 ? (lo.leadKind === 'signal' ? 'signal' : lo.leadKind === 'hold' ? 'hold' : lo.qWhy || 'veh') : '') : tmp.kind; }
+    // derived from the CURRENT observation of the leader: a parked / long-stopped leader is a static obstruction whatever
+    // label it carries; otherwise the label propagates back one vehicle per step
+    { const lo = tmp.lo; v.qWhy = tmp.kind === 'veh' ? (lo && lo.v < 1 ? (lo.parked || lo.aside || lo.stopUntil > w.t + 3 ? 'static' : lo.leadKind === 'signal' ? 'signal' : lo.leadKind === 'hold' ? 'hold' : lo.qWhy || 'veh') : '') : tmp.kind; }
     // stop line / junction entry
     const toEnd = L.len - v.s;
     if (v.mv && v.mv.to >= 0 && toEnd < 120) {
@@ -499,29 +541,36 @@ export function stepTraffic(w) {
     else {
       v.s += ds;
       const dl = v.tLat - v.lat; const lv = v.latV * Math.min(1, v.v / (v.filt > .6 ? 1.2 : 3) + (v.filt > .6 ? .45 : .12));
-      if (Math.abs(dl) > .01) { const step = clamp(dl, -lv * dt, lv * dt); if (sideFree(w, net, occ, v, v.lat + step)) v.lat += step; else v.tLat = v.lat; v.blink = Math.abs(dl) > .6 ? Math.sign(dl) : 0; } else v.blink = 0;
+      if (Math.abs(dl) > .01) { const step = clamp(dl, -lv * dt, lv * dt); if (sideFree(w, net, occ, v, v.lat + step)) v.lat += step; else if (!v.asideGo && !v.rejoin) v.tLat = v.lat; v.blink = Math.abs(dl) > .6 ? Math.sign(dl) : 0; } else v.blink = 0;
+      if (v.asideGo && v.lat >= v.asideGo.goal - .02) { v.aside = v.asideGo.until; v.asideLat = v.asideGo.lat0; v.asideGo = null; v.v = 0; v.blink = 0; }
+      else if (v.rejoin && v.lat <= v.tLat + .02) { v.rejoin = 0; v.idleT = 0; }
     }
   }
   // non-overlap guard (recovery events are counted, never silent)
   for (const v of w.veh) {
-    if (v.jn || v.parked || v.leadKind !== 'veh') continue;
+    if (v.jn || v.parked || v.aside) continue;
     const arr = occ.link[v.link]; if (!arr) continue;
-    for (let j = v.oi + 1; j < arr.length && j < v.oi + 12; j++) { const o = arr[j]; if (o.jn || o.link !== v.link) continue; const d = o.s - o.L - v.s; if (d > 3) break; if (d < 0 && overlapsBand(v.lat, v.W, o.lat, o.W, 0)) { w.stats.guardM += -d; v.s = o.s - o.L - .02; v.v = Math.min(v.v, o.v); w.stats.guard++; break; } }
+    for (let j = v.oi + 1; j < arr.length; j++) { if (arr.mr[j] - v.s >= 0) break; const o = arr[j]; if (o.jn || o.link !== v.link) continue; const d = o.s - o.L - v.s; if (d < 0 && overlapsBand(v.lat, v.W, o.lat, o.W, 0)) { guardEvent(w, net, v, o, -d); v.s = o.s - o.L - .02; v.v = Math.min(v.v, o.v); break; } }
   }
   // transitions
   for (const v of w.veh) {
     if (v.parked) continue;
     if (v.aside) { placeXY(w, v); continue; }
     if (v.jn) {
-      if (v.jn.s >= v.jn.len) { const over = v.jn.s - v.jn.len; v.link = v.jn.to; v.s = over + Math.min(v.L, 2); v.lat = v.jn.lat1; v.tLat = v.lat; v.jn = null; v.mv = null; if (v.route) v.ri++; v.ranRed = 0; v.stopDone = []; }
+      if (v.jn.s >= v.jn.len) { const over = v.jn.s - v.jn.len; v.link = v.jn.to; v.enterT = w.t; v.s = over; v.lat = v.jn.lat1; v.tLat = v.lat; v.jn = null; v.mv = null; if (v.route) v.ri++; v.ranRed = 0; v.stopDone = []; }
     } else {
       const L = net.links[v.link];
       if (v.s >= L.len) {
         if (!v.mv) decideMove(w, net, v);
         if (v.mv.to < 0) { v.gone = 1; continue; }
         const node = net.nodes[L.to];
-        if (node.kind === 'pass') { const O = net.links[v.mv.to]; v.s -= L.len; v.link = O.id; v.lat = clamp(v.lat, -O.width + v.W / 2, O.width - v.W / 2); v.tLat = v.lat; v.mv = null; if (v.route) v.ri++; }
-        else { const sig = w.sig[node.id]; if (sig?.served) { const i = node.approaches?.indexOf(L.id); if (i >= 0) sig.served[i]++; } enterJunction(w, net, v, v.s - L.len); }
+        if (node.kind === 'pass') { const O = net.links[v.mv.to]; v.s -= L.len; v.link = O.id; v.enterT = w.t; v.lat = clamp(v.lat, -O.width + v.W / 2, O.width - v.W / 2); v.tLat = v.lat; v.mv = null; if (v.route) v.ri++; }
+        else {
+          const sig = w.sig[node.id]; if (sig?.served) { const i = node.approaches?.indexOf(L.id); if (i >= 0) sig.served[i]++; }
+          enterJunction(w, net, v, v.s - L.len, occ);
+          if (v.redOk === node.id) { v.redCross++; w.stats.sirenRedCross = (w.stats.sirenRedCross ?? 0) + 1; v.jn.slow = 4.5; v.redOk = null; log(w, 'info', `${CLS[v.cls].label} #${v.id} crossed against red at low speed after conflicting flow had stopped`, { veh: v.id, quiet: 1 }); }
+          if (v.redRunPend === node.id) { v.redRunPend = null; if (!v.ranRed) { v.ranRed = 1; w.stats.redRun++; log(w, 'violation', `${CLS[v.cls].label} #${v.id} entered on red`, { veh: v.id, quiet: 1 }); } }
+        }
       }
     }
     placeXY(w, v);
@@ -537,6 +586,20 @@ export function stepTraffic(w) {
   w.veh = w.veh.filter(v => { if (v.gone && !v.emerg && !v.teleported) { w.stats.exited++; w.stats.tripTime += w.t - v.born; w.stats.tripWait += v.wait; } return !v.gone || v.keep; });
   spawn(w, net, occ);
 }
+// Every guard correction is counted and (up to a cap) logged with the data needed to reproduce and attribute it.
+function guardEvent(w, net, v, o, depth) {
+  const st = w.stats; st.guard++; st.guardM += depth; st.guardMax = Math.max(st.guardMax ?? 0, depth);
+  const L = net.links[v.link], cause = guardCause(w, v, o);
+  (st.guardBy ??= {})[cause] = (st.guardBy[cause] ?? 0) + 1;
+  const g = (st.guardLog ??= []); if (g.length < 400) g.push({ t: +w.t.toFixed(1), a: v.id, b: o.id, aCls: v.cls, bCls: o.cls, link: L.id, road: L.kind, depth: +depth.toFixed(3), aV: +v.v.toFixed(2), bV: +o.v.toFixed(2), aLat: +v.lat.toFixed(2), bLat: +o.lat.toFixed(2), aTLat: +v.tLat.toFixed(2), aCon: v.con, aAge: +(w.t - (v.enterT ?? -1e9)).toFixed(1), bAge: +(w.t - (o.enterT ?? -1e9)).toFixed(1), cause });
+}
+function guardCause(w, v, o) {
+  if (w.t - (o.enterT ?? -1e9) < 1 || w.t - (v.enterT ?? -1e9) < 1) return 'link entry';
+  if (v.born > w.t - 1 || o.born > w.t - 1) return 'spawn';
+  if (Math.abs(v.lat - (v.latPrev ?? v.lat)) > 1e-4 || Math.abs(o.lat - (o.latPrev ?? o.lat)) > 1e-4) return 'lateral move';
+  if (v.lead !== o.id) return 'undetected leader';
+  return 'longitudinal overshoot';
+}
 function busStop(w, v, L, take) {
   for (const sp of L.busStops) {
     if (v.stopDone.includes(sp)) continue;
@@ -549,15 +612,22 @@ function busStop(w, v, L, take) {
 }
 function sideFree(w, net, occ, v, nl) {
   const arr = occ.link[v.link]; if (!arr) return true;
-  const L = net.links[v.link];
-  if (nl < (L.divided ? v.W / 2 + .05 : -net.links[L.twin].width + v.W / 2) || nl > L.width - v.W / 2 + .05) return false;
-  for (let j = Math.max(0, v.oi - 8); j < Math.min(arr.length, v.oi + 9); j++) {
-    const o = arr[j]; if (o === v || o.jn) continue;
-    if (o.s - o.L > v.s + .5 || o.s < v.s - v.L - .5) continue;
+  const L = net.links[v.link], edge = v.asideGo || v.rejoin ? L.width + v.W / 2 + .25 : L.width - v.W / 2 + .05;
+  if (nl < (L.divided ? v.W / 2 + .05 : -net.links[L.twin].width + v.W / 2) || nl > edge) return false;
+  return !around(arr, v, v.s - v.L - .5, v.s + .5, o => {
+    if (o.s - o.L > v.s + .5 || o.s < v.s - v.L - .5) return false;
     const before = Math.abs(v.lat - o.lat), after = Math.abs(nl - o.lat), need = (v.W + o.W) / 2 + .15;
-    if (after < need && after < before) return false;
-  }
-  return true;
+    return after < need && after < before;
+  });
+}
+// Visit the vehicles of a link array (sorted by FRONT position) whose front lies in [sBack, sFwd + longest length],
+// walking outwards from v's own index; stops early and returns true when fn returns true.
+function around(arr, v, sBack, sFwd, fn) {
+  const i0 = arr[v.oi] === v ? v.oi : arr.indexOf(v), ML = maxLen();
+  if (i0 < 0) { for (const o of arr) if (o.s >= sBack && o.s - ML <= sFwd && !o.jn && fn(o)) return true; return false; }
+  for (let j = i0 - 1; j >= 0; j--) { const o = arr[j]; if (o.s < sBack) break; if (!o.jn && fn(o)) return true; }
+  for (let j = i0 + 1; j < arr.length; j++) { const o = arr[j]; if ((arr.mr ? arr.mr[j] : o.s - ML) > sFwd) break; if (!o.jn && fn(o)) return true; }
+  return false;
 }
 function lateral(w, net, occ, v) {
   const L = net.links[v.link];
@@ -568,45 +638,152 @@ function lateral(w, net, occ, v) {
   const lo = L.divided ? v.W / 2 + .15 : -twinW + v.W / 2 + .1, hi = L.width - v.W / 2 - .1;
   if (hi < lo) { v.tLat = (lo + hi) / 2; return; }
   // blocked behind a slow/stopped obstruction: look across the whole carriageway for a way round (merging past a crash, parked car)
-  const reach = Math.max(.6, v.latV * 1.6) * (v.v < 4 && v.qWhy && v.qWhy !== 'signal' && v.qWhy !== 'veh' && v.qWhy !== 'ped' ? 3 : 1);
+  // a siren vehicle scans the whole carriageway for the corridor civilians are opening; others look near their position
+  const reach = v.siren ? hi - lo : Math.max(.6, v.latV * 1.6) * (v.v < 4 && v.qWhy && v.qWhy !== 'signal' && v.qWhy !== 'veh' && v.qWhy !== 'ped' ? 3 : 1);
   const tmp = { gap: 0, vl: 0, kind: '', id: -1 };
   const look = Math.max(40, v.v * 4.5);
-  let best = v.lat, bestScore = -Infinity;
+  let best = v.lat, bestScore = -Infinity, curScore = -Infinity, tgtScore = -Infinity, rejWhy = '', rejAt = null;
   const amb = v.ys === 2 ? w.veh.find(a => a.id === v.yAmb) : null;
+  const ambLat = amb ? (amb.link === v.link && !amb.jn ? amb.lat : amb.jn ? amb.jn.lat1 : amb.mv?.lat1 ?? amb.lat) : 0;
   const staticBlock = v.v < 3 && (v.qWhy && !['veh', 'oncoming', 'ped', 'signal', 'hold'].includes(v.qWhy));
-  for (let c = Math.max(lo, v.lat - reach); c <= Math.min(hi, v.lat + reach) + 1e-6; c += v.W > 1.2 ? .7 : .5) {
-    const cc = Math.abs(c - v.lat) < .2 ? v.lat : c;
-    leaderAt(w, net, occ, v, cc, look, tmp);
+  // legal upstream space ends at the stop line while the own approach is red / the gate is closed
+  const nd = net.nodes[L.to], stopCap = (nd.kind === 'signal' || nd.kind === 'rail') && toEnd < 150 && v.mv && !v.emerg && sigState(w, nd.id, L.id) === 'R' ? Math.max(0, toEnd - 6 + v.enc) : Infinity;
+  const queued = v.v < .3;
+  const noOpp = !L.divided && !v.emerg && (toEnd < 30 + v.v * 4 || stopCap < Infinity);
+  // a siren vehicle holds its (offside) line while the vehicle ahead is reacting / moving left, instead of undertaking it;
+  // undertaking on the left stays possible as a last resort once it is close (< 15 m)
+  let holdLine = false; if (v.siren) { leaderAt(w, net, occ, v, v.lat, look, tmp); holdLine = !!tmp.lo && (tmp.lo.ys === 1 || tmp.lo.ys === 2) && tmp.gap > 15; }
+  const cands = [v.lat]; if (Math.abs(v.tLat - v.lat) > .05 && v.tLat >= lo && v.tLat <= hi) cands.push(v.tLat);
+  for (let c = Math.max(lo, v.lat - reach); c <= Math.min(hi, v.lat + reach) + 1e-6; c += v.W > 1.2 ? .7 : .5) if (Math.abs(c - v.lat) >= .2) cands.push(c);
+  for (const cc of cands) {
+    leaderAt(w, net, occ, v, cc, look, tmp); if (tmp.gap > stopCap) { tmp.gap = stopCap; tmp.vl = 0; }
     const g = Math.min(tmp.gap, look) / look, gs = tmp.gap === Infinity ? 1 : Math.min(1, (tmp.gap + (tmp.vl > 0 ? tmp.vl * 3 : 0)) / look);
-    let sc = g * (.4 + 1.8 * v.filt) + gs * .4 - Math.abs(cc - v.lat) * (.45 / (1 + v.filt));
+    // behind a static obstruction the alternative to moving is waiting indefinitely, so lateral distance costs less
+    // a standing vehicle's lateral move costs time rather than risk (the move itself is checked by latSafe)
+    let sc = g * (.4 + 1.8 * v.filt) + gs * .4 - Math.abs(cc - v.lat) * (.45 / (1 + v.filt)) * (staticBlock ? .35 : queued ? .5 : 1);
     if (v.comp > 0 && L.lanes > 1) { const lw = L.laneW, dev = Math.abs(((cc % lw) + lw) % lw - lw / 2) / lw; sc -= v.comp * dev * 1.2; }
     // crossing the centre line: strongly discouraged, except to pass a static obstruction (parked vehicle, stall, crash) —
     // oncoming traffic still shows up as a short gap at that position, so drivers only pull out when the other half is clear
-    if (cc - v.W / 2 < 0 && !L.divided && !v.emerg && toEnd < 30 && v.v < 3) continue; // keep the opposing half clear at a junction mouth (exiting traffic enters there)
+    // the opposing half is not legal upstream space at a junction mouth (exiting traffic enters there) or behind a red
+    // signal / closed gate: nobody moves (further) into it there, and a vehicle already in it is pushed back to its own half
+    if (cc - v.W / 2 < 0 && noOpp) { if (cc !== v.lat && cc <= v.lat + .05) continue; sc -= 3 * (v.W / 2 - cc + .5); }
     if (cc - v.W / 2 < 0 && !narrow) { if (staticBlock && !v.emerg && tmp.kind === 'oncoming' && tmp.gap < 80) continue; sc -= (v.emerg ? .35 : v.filt > .6 ? 1.2 : 3) * (staticBlock ? .1 : 1) * (v.W / 2 - cc + .5); }
     if (narrow) sc -= Math.abs(cc) * .3;
     if (v.v0 < 10 && !v.emerg) sc += .3 * cc / L.width;
+    if (v.qWhy === 'signal' && !v.emerg) sc -= .1 * Math.abs(cc - v.lat); // a signal queue discharges anyway: only clearly better space is worth a move
     if (v.mv && toEnd < 110) { if (v.mv.t === 'right' || v.mv.t === 'uturn') sc -= .9 * cc / L.width; else if (v.mv.t === 'left') sc -= .9 * (1 - cc / L.width); }
     if (v.dest && v.dest.link === v.link && v.dest.s - v.s < 60 && !v.emerg) sc += 1.2 * cc / L.width;
-    if (amb) sc += 2.2 * Math.min(Math.abs(cc - amb.lat), 3) / 3;
-    if (v.emerg && v.siren) sc += g * 1.2;
-    if (Math.abs(cc - v.lat) > .05 && !(sideFree(w, net, occ, v, (cc + v.lat) / 2) && sideFree(w, net, occ, v, cc))) continue; // path is re-checked every step during integration
-    if (sc > bestScore) { bestScore = sc; best = cc; }
+    // yielding: Indian practice is to move LEFT (towards the kerb / roadway edge, larger lat here) and out of the siren's band
+    if (amb) sc += 2.2 * Math.min(Math.abs(cc - ambLat), 3) / 3 + .5 * cc / L.width;
+    if (v.emerg && v.siren) sc += g * 1.2 - .5 * cc / L.width - (holdLine && cc > v.lat + .2 ? 1.5 : 0); // passes on the RIGHT (median / centre side) while civilians keep left
+    if (cc === v.lat) { curScore = sc; if (sc > bestScore) { bestScore = sc; best = cc; } continue; }
+    if (cc === v.tLat) sc += LAT_HYST; // commitment to a manoeuvre already under way
+    if (sc <= bestScore) continue;
+    const why = latSafe(w, net, occ, v, cc); // full swept path, gaps, closing speeds, claims; only for a candidate that would win
+    if (why) { if (sc > curScore + LAT_HYST) { rejWhy = why; rejAt = cc; } continue; }
+    if (cc === v.tLat) tgtScore = sc;
+    bestScore = sc; best = cc;
   }
+  // hysteresis: a new lateral position must beat staying put by a margin (prevents oscillation)
+  if (best !== v.lat && bestScore < curScore + LAT_HYST && best !== v.tLat) best = v.lat;
+  void tgtScore;
   v.tLat = best;
-  if (amb && Math.abs(best - amb.lat) < (v.W + amb.W) / 2) v.con = 'cannot yield (boxed in)';
+  v.latInfo = { t: w.t, from: +v.lat.toFixed(2), target: +best.toFixed(2), accepted: best !== v.lat, rejected: rejAt != null ? { at: +rejAt.toFixed(2), why: rejWhy } : null };
+  if (amb && Math.abs(best - ambLat) < (v.W + amb.W) / 2) v.con = 'cannot yield (boxed in)';
+}
+const LAT_HYST = .12;
+// Is the lateral manoeuvre from v.lat to cc safe and reachable now? Returns '' or the reason it is rejected.
+// Checks every vehicle that the swept band would newly overlap (the current leader / follower in the own band are not
+// affected by moving away from them), with front and rear clearances that include relative speed and the closing
+// distance during the time the lateral move takes; targets other vehicles are already moving into (claims, resolved by
+// who committed first); static obstacles, pedestrians and oncoming traffic when the sweep enters the opposing half.
+function latSafe(w, net, occ, v, cc) {
+  const L = net.links[v.link], arr = occ.link[v.link] ?? [];
+  const lo = Math.min(v.lat, cc), hi = Math.max(v.lat, cc);
+  const lv = Math.max(.05, v.latV * Math.min(1, v.v / (v.filt > .6 ? 1.2 : 3) + (v.filt > .6 ? .45 : .12)));
+  const tMove = (hi - lo) / lv, c = (v.W < 1 ? .16 : .2) + .01 * v.v * 3.6; // never below sideFree's .15 m, or an accepted move stalls at its first step
+  // only the region the footprint newly enters matters (vehicles beside the old footprint are being moved away from)
+  const up = cc > v.lat, nLo = up ? v.lat + v.W / 2 : cc - v.W / 2 - c, nHi = up ? cc + v.W / 2 + c : v.lat - v.W / 2;
+  const sL = v.s - v.L - 12 - 6 * tMove, sF = v.s + 6 + v.v * tMove;
+  let why = '';
+  around(arr, v, sL, sF, o => {
+    const oLo = Math.min(o.lat, o.tLat) - o.W / 2, oHi = Math.max(o.lat, o.tLat) + o.W / 2;
+    if (oHi <= nLo || oLo >= nHi) return false; // outside the newly swept region (its claimed target included)
+    const front = o.s - o.L - v.s, rear = v.s - v.L - o.s;
+    if (front < .5 && rear < .5) why = Math.abs(o.tLat - o.lat) > .05 ? `space claimed by #${o.id}` : `vehicle alongside (#${o.id})`;
+    else if (front >= 0) { const need = v.s0 * .5 + Math.max(0, v.v * .5 + (v.v * v.v - o.v * o.v) / 8) + Math.max(0, v.v - o.v) * tMove; if (front < need) why = `front gap too short (#${o.id})`; }
+    else { const need = o.s0 * .5 + Math.max(0, o.v * .6 + (o.v * o.v - v.v * v.v) / 8) + Math.max(0, o.v - v.v) * tMove; if (rear < need) why = `rear vehicle closing (#${o.id})`; }
+    return !!why;
+  });
+  if (why) return why;
+  // static obstructions: alongside blocks; ahead needs the same front gap as a stopped vehicle; behind is irrelevant
+  const ob = occ.obs[v.link]; if (ob) for (const o of ob) {
+    if (o.l1 <= nLo || o.l0 >= nHi || o.s1 <= v.s - v.L || o.s0 > sF) continue;
+    if (o.s0 < v.s) return `obstruction alongside (${o.o.kind})`;
+    if (o.s0 - v.s < v.s0 * .5 + v.v * .5 + v.v * v.v / 8 + v.v * tMove) return `obstruction ahead (${o.o.kind})`;
+  }
+  const xp = occ.xin[v.link]; if (xp) for (const q of xp) if (q.s > v.s - v.L - 1 && q.s < v.s + 4 + v.v * tMove && q.lat > nLo - .5 && q.lat < nHi + .5) return 'pedestrian';
+  if (!L.divided && nLo < 0) {
+    const T = net.links[L.twin], ta = occ.link[L.twin]; if (ta) for (const o of ta) { const d = T.len - o.s - v.s; if (d < -o.L - v.L) continue; if (-o.lat + o.W / 2 > nLo && d / (o.v + v.v + .1) < tMove + 6) return `oncoming traffic (#${o.id})`; }
+  }
+  return '';
+}
+// smallest lateral clearance to a vehicle the (emergency) vehicle is about to pass alongside
+function sideClear(net, occ, v) {
+  const arr = occ.link[v.link]; if (!arr || v.jn) return Infinity; let m = Infinity;
+  for (let j = v.oi + 1; j < arr.length; j++) { const o = arr[j]; if (arr.mr[j] > v.s + 10) break; if (o.s - o.L > v.s + 10 || o.s < v.s - v.L) continue; const g = Math.abs(o.lat - v.lat) - (o.W + v.W) / 2; if (g >= 0 && g < m) m = g; }
+  return m;
+}
+// Public response to a siren. Identical rules in both worlds (intervention H only changes signal timing).
+// Behavioural reference: the Indian left-edge rule (move to the left / kerb side and slow down). An encounter is opened
+// when the siren is perceived along the ambulance's projected path (same link, its junction movement, or its next link);
+// outcomes are counted once per encounter: detected, late, attempted (willing after reaction), declined (unwilling),
+// spaceCreated (only after the civilian physically cleared the siren's band by its own move), blocked (willing but no
+// feasible manoeuvre for 3 s), passed (the siren passed it), released (encounter closed, any reason), superseded.
+export const ENC_KEYS = ['detected', 'late', 'attempted', 'declined', 'notBlocking', 'spaceCreated', 'blocked', 'passed', 'released', 'superseded'];
+function sirenPathDist(net, a, v) {
+  if (a.jn) return a.jn.to === v.link ? (a.jn.len - a.jn.s) + v.s - v.L : null;
+  if (a.link === v.link) return a.s - a.L < v.s ? Math.max(0, v.s - v.L - a.s) : null;
+  const nx = a.mv ? a.mv.to : a.route?.[a.ri + 1];
+  if (nx === v.link) return net.links[a.link].len - a.s + (a.mv?.plen ?? 14) + v.s - v.L;
+  return null;
+}
+const encStats = w => w.stats.enc ??= Object.fromEntries(ENC_KEYS.map(k => [k, 0]));
+function closeEnc(w, v, why) {
+  const E = encStats(w), e = v.yEnc;
+  if (e) { e.t1 = w.t; e.why = why; v.yLast = e; }
+  E.released++; v.ys = 4; v.yt = w.t + 2; v.yEnc = null; v.latT = w.t; // resume via a normal (safety-checked) lateral decision
 }
 function yieldLogic(w, net, occ, v) {
-  if (v.ys === 2 || v.ys === 1 || v.ys === 3) {
-    const a = w.veh.find(x => x.id === v.yAmb);
-    if (!a || a.link !== v.link || a.s > v.s + 4 || !a.siren || w.t - v.yt > 30) { v.ys = 4; v.yt = w.t; return; }
-    if (v.ys === 1 && w.t >= v.yt) { v.ys = v.willYield ? 2 : 3; if (v.ys === 2) w.stats.yields++; else w.stats.noYield++; v.latT = w.t; }
-    return;
+  const E = encStats(w);
+  let best = null, bd = Infinity;
+  for (const a of occ.sirens) { const d = sirenPathDist(net, a, v); if (d != null && d < bd) { bd = d; best = a; } }
+  if (v.ys === 4) { if (w.t < v.yt) return; v.ys = 0; }
+  if (v.ys) {
+    const a = w.veh.find(x => x.id === v.yAmb), e = v.yEnc;
+    if (a && !a.jn && a.link === v.link && a.s - a.L > v.s) { if (!e.passed) { e.passed = 1; E.passed++; } return closeEnc(w, v, 'ambulance passed'); }
+    if (!a || !a.siren || a.gone) return closeEnc(w, v, 'siren off');
+    const d = sirenPathDist(net, a, v);
+    if (d == null) return closeEnc(w, v, 'ambulance turned away');
+    if (best && best !== a && bd < d - 5) { E.superseded++; closeEnc(w, v, `ambulance #${best.id} takes precedence`); v.ys = 0; }
+    else if (w.t - e.t0 > 90) return closeEnc(w, v, 'time-out');
+    else {
+      if (v.ys === 1 && w.t >= v.yt) { if (v.willYield) { v.ys = 2; E.attempted++; e.tAttempt = w.t; v.latT = w.t; } else { v.ys = 3; E.declined++; } }
+      if (v.ys === 2) {
+        const aLat = a.link === v.link && !a.jn ? a.lat : a.jn ? a.jn.lat1 : a.mv?.lat1 ?? a.lat;
+        const clear = !overlapsBand(v.lat, v.W, aLat, a.W, .3);
+        if (e.blocking && !e.space && clear && Math.abs(v.lat - e.lat0) >= .3) { e.space = 1; e.tSpace = w.t; E.spaceCreated++; w.stats.yields++; }
+        if (e.blocking && !e.space && !clear && Math.abs(v.tLat - v.lat) < .05) { e.boxedT += w.dt; if (e.boxedT >= 3 && !e.blocked) { e.blocked = 1; E.blocked++; } }
+      }
+      return;
+    }
   }
-  if (v.ys === 4 && w.t - v.yt < 8) return;
-  for (const a of occ.sirens) {
-    if (a.jn || a.link !== v.link || a.s >= v.s) continue;
-    if (v.s - a.s < v.aware) { v.ys = 1; v.yAmb = a.id; v.yt = w.t + quantile(P('T.yield.rt')[v.late ? 'late' : 'normal'], rnd(v)); return; }
+  if (best && bd < v.aware) {
+    const aLat = best.link === v.link && !best.jn ? best.lat : best.jn ? best.jn.lat1 : best.mv?.lat1 ?? best.lat;
+    v.ys = 1; v.yAmb = best.id; v.yt = w.t + quantile(P('T.yield.rt')[v.late ? 'late' : 'normal'], rnd(v));
+    v.yEnc = { amb: best.id, t0: w.t, late: v.late ? 1 : 0, lat0: v.lat, blocking: overlapsBand(v.lat, v.W, aLat, best.W, .3) ? 1 : 0, space: 0, blocked: 0, passed: 0, boxedT: 0 };
+    E.detected++; if (v.late) E.late++; if (!v.yEnc.blocking) E.notBlocking++;
+    if (v.ys === 1 && !v.willYield) w.stats.noYield++;
   }
 }
 
@@ -614,30 +791,45 @@ function yieldLogic(w, net, occ, v) {
 // A civilian on an undivided / narrow road may pull into roadside space (driveway, shop front, shoulder) to let an
 // emergency vehicle pass or to break a head-on standoff. ASSUMED behaviour (observed informally in Indian lanes; no
 // measured rate). The vehicle stays in the simulation, waits, and rejoins when its lane position is free.
+// A unit leaving its station starts in the station driveway (off the carriageway) and pulls out through the normal,
+// safety-checked rejoin decision, instead of being created on top of whatever occupies the road there.
+export function startInDriveway(w, net, v) {
+  const L = net.links[v.link]; v.asideLat = v.lat; v.lat = v.tLat = L.width + v.W / 2 + .15; v.aside = w.t; v.v = 0; placeXY(w, v); v.px = v.x; v.py = v.y;
+}
 export function pullAside(w, net, v, why, minWait = 25) {
-  if (v.jn || v.aside || v.emerg || v.parked) return false;
+  if (v.jn || v.aside || v.asideGo || v.rejoin || v.emerg || v.parked) return false;
   const L = net.links[v.link];
   if (L.divided && L.kind !== 'service') return false; // no frontage on divided arterial carriageways in this model
-  const blocked = w.obst.some(o => o.on && o.link === v.link && o.s0 < v.s + 1 && o.s1 > v.s - v.L - 1 && o.l1 > L.width - .6);
-  if (blocked) return false; // kerb occupied by a parked vehicle / stall: no space to pull into
-  v.aside = w.t + minWait; v.asideLat = v.lat; v.lat = v.tLat = L.width + v.W / 2 + .15; v.v = 0;
+  const s0 = v.s - v.L - 1, s1 = v.s + 1;
+  // the roadside slot must be free over the vehicle's length: no stall / parked vehicle / crash at the kerb, no vehicle
+  // already pulled aside there, no pedestrian crossing; and the sweep to the kerb must not cross another vehicle
+  if (w.obst.some(o => o.on && o.link === v.link && o.s0 < s1 && o.s1 > s0 && o.l1 > L.width - .6)) return false;
+  for (const o of w.veh) {
+    if (o === v || o.link !== v.link || o.jn) continue;
+    if (o.s > s0 && o.s - o.L < s1) { if (o.aside || o.asideGo || o.rejoin || o.parked) return false; if (o.lat > v.lat && o.lat - o.W / 2 < L.width) return false; }
+  }
+  if ((net.crossings ?? []).some(c => c.inL === v.link && c.sIn > s0 - 2 && c.sIn < s1 + 2)) return false;
+  v.asideGo = { t0: w.t, until: w.t + minWait, why, lat0: v.lat, goal: L.width + v.W / 2 + .15 }; v.tLat = v.asideGo.goal;
   w.stats.removed.aside++;
-  if (w.stats.recoveryEvents.length < 500) w.stats.recoveryEvents.push({ t: w.t, text: `${CLS[v.cls].label} #${v.id} pulled aside (${why})` });
+  if (w.stats.recoveryEvents.length < 500) w.stats.recoveryEvents.push({ t: w.t, text: `${CLS[v.cls].label} #${v.id} pulling aside (${why})` });
   return true;
 }
 function rejoin(w, net, occ, v) {
   const L = net.links[v.link], lat = Math.min(v.asideLat ?? L.width - v.W / 2 - .2, L.width - v.W / 2 - .15);
   const arr = occ.link[v.link] ?? [];
-  const busy = arr.some(o => o.s > v.s - v.L - 8 && o.s - o.L < v.s + 6 && Math.abs(o.lat - lat) < (o.W + v.W) / 2 + .3) || occ.sirens.some(a => a.link === v.link && a.s < v.s + 5 && a.s > v.s - 80);
+  // same checks as any lateral entry: the target band must be clear over the length, and a vehicle approaching from behind
+  // must be far enough given its speed; no siren approaching
+  const busy = arr.some(o => o.s > v.s - v.L - 8 - o.v * 3 && o.s - o.L < v.s + 6 && Math.abs(o.lat - lat) < (o.W + v.W) / 2 + .3) || occ.sirens.some(a => a.link === v.link && a.s < v.s + 5 && a.s > v.s - 80)
+    || w.veh.some(o => o !== v && o.link === v.link && o.rejoin && Math.abs(o.s - v.s) < o.L + v.L + 2);
   if (busy) { v.aside = w.t + 2; return; }
-  v.aside = 0; v.lat = v.tLat = lat; v.idleT = 0;
+  v.aside = 0; v.rejoin = 1; v.tLat = lat; v.idleT = 0;
 }
 function detectDeadlock(w, net) {
   const byId = new Map(); for (const v of w.veh) byId.set(v.id, v);
   for (const v of w.veh) {
     if (v.emerg || v.aside || v.dl || v.idleT < DEADLOCK_IDLE) continue;
     const seen = new Set([v.id]); let c = v, cyc = null;
-    for (let k = 0; k < 60; k++) { if (c.leadKind !== 'veh' && c.leadKind !== 'oncoming') break; const n = byId.get(c.lead); if (!n || n.v > .3) break; if (seen.has(n.id)) { cyc = n; break; } seen.add(n.id); c = n; }
+    for (let k = 0; k < 60; k++) { if (c.leadKind !== 'veh' && c.leadKind !== 'oncoming') break; const n = byId.get(c.lead); if (!n || n.v > .3 || n.dl) break; /* queued behind a cycle already reported */ if (seen.has(n.id)) { cyc = n; break; } seen.add(n.id); c = n; }
     if (!cyc) continue;
     const members = []; let x = cyc; for (let k = 0; k < 60; k++) { members.push(x); x.dl = 1; x = byId.get(x.lead); if (!x || x === cyc) break; }
     w.stats.deadlocks++;
@@ -696,10 +888,15 @@ function spawn(w, net, occ) {
       const [len, wid] = P('T.dims')[cls];
       if (wid > L.width - .2) { w.spawnClock[key] += exp(rate, ukey(w.seed, 'spg', key, n)); continue; }
       const lat = wid / 2 + .2 + ukey(w.seed, 'lat', key, n) * (L.width - wid - .4);
-      const arr = occ.link[L.id] ?? [];
+      const arr = occ.link[L.id] ??= [];
       const blocked = arr.some(o => o.s - o.L < len + 3 && Math.abs(o.lat - lat) < (o.W + wid) / 2 + .3);
       if (blocked) { w.stats.entryWait++; break; }
-      assignTrip(w, net, makeVehicle(w, cls, L.id, len, lat, {}, 'sp' + key + ':' + n), 'sp' + key + ':' + n);
+      const nv = makeVehicle(w, cls, L.id, len, lat, {}, 'sp' + key + ':' + n);
+      // enter no faster than allows a comfortable stop behind the nearest vehicle in the entry band
+      let g = Infinity, gv = 0; for (const o of arr) { const d = o.s - o.L - len; if (d < g && Math.abs(o.lat - lat) < (o.W + wid) / 2 + .3) { g = d; gv = o.v; } }
+      if (g < Infinity) nv.v = Math.min(nv.v, gv + Math.sqrt(2 * 2.5 * Math.max(0, g - nv.s0)));
+      arr.push(nv);
+      assignTrip(w, net, nv, 'sp' + key + ':' + n);
       w.spawnClock[key] += exp(rate, ukey(w.seed, 'spg', key, n));
     }
   }
